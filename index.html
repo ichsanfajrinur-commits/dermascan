@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DermaScan — Pemeriksaan Citra Kulit</title>
+<link rel="stylesheet" href="style.css?v=5" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand"><span class="logo">◈</span> DermaScan <span class="ver">prototipe v1.0</span></div>
+  <div class="pill">Bukan alat diagnosis medis</div>
+</header>
+
+<main class="wrap">
+
+  <!-- ================= KOLOM INPUT ================= -->
+  <section class="col">
+    <h1>Periksa kondisi kulit dari foto</h1>
+    <p class="lede">
+      Unggah foto area kulit. Program mengolah citra secara otomatis untuk mengukur
+      <strong>warna, tekstur, tepi, bentuk, dan sebaran lesi</strong>, lalu memberi indikasi awal
+      beserta alasan yang bisa Anda lihat sendiri.
+    </p>
+
+    <div id="drop" class="drop" tabindex="0" role="button" aria-label="Pilih foto kulit">
+      <input type="file" id="file" accept="image/*" hidden />
+      <div class="drop-body">
+        <div class="cam">📷</div>
+        <p class="strong">Klik untuk pilih foto</p>
+        <p class="muted">atau tarik file ke area ini</p>
+        <p class="tiny">JPG / PNG · cahaya cukup · jarak 10–15 cm · tanpa make-up</p>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="openCam" class="btn" type="button">
+        <span class="btn-ico">📷</span> Ambil foto dengan kamera
+      </button>
+      <label class="btn btn-ghost" for="nativeCam">
+        <span class="btn-ico">📱</span> Kamera bawaan HP
+      </label>
+      <input type="file" id="nativeCam" accept="image/*" capture="environment" hidden />
+      <span class="actions-note">atau pilih file dari galeri di atas</span>
+    </div>
+
+    <div id="camPanel" class="cam-panel" hidden>
+      <div class="cam-head">
+        <span><span class="dot-live"></span> <span id="camStatus">Menyiapkan kamera…</span></span>
+        <span class="cam-head-actions">
+          <button id="switchCam" class="link-btn" type="button">Ganti kamera</button>
+          <button id="closeCam" class="link-btn" type="button">Tutup</button>
+        </span>
+      </div>
+      <div class="cam-view"><video id="camVideo" playsinline muted autoplay></video></div>
+      <div class="cam-foot">
+        <button id="shoot" class="shutter" type="button" aria-label="Ambil foto" disabled></button>
+        <p class="tiny">Arahkan ke area kulit, isi frame, lalu tekan tombol bulat.</p>
+      </div>
+    </div>
+
+    <div id="camError" class="cam-error" hidden></div>
+
+    <div class="tips">
+      <div class="tip"><span>1</span><p>Cahaya alami, hindari bayangan dan lampu kuning.</p></div>
+      <div class="tip"><span>2</span><p>Isi frame dengan area kulit yang diperiksa.</p></div>
+      <div class="tip"><span>3</span><p>Tanpa filter, tanpa make-up, tanpa krim.</p></div>
+      <div class="tip"><span>4</span><p>Ambil 2–3 foto dari sudut berbeda.</p></div>
+    </div>
+
+    <div id="stage" class="stage" hidden>
+      <div class="stage-head">
+        <span class="filename" id="filename">foto</span>
+        <label class="toggle"><input type="checkbox" id="showMask" checked /> Tampilkan area terdeteksi</label>
+      </div>
+      <div class="stage-tabs" role="group" aria-label="Mode tampilan">
+        <button class="vtab active" type="button" data-view="foto" title="Foto asli">Foto</button>
+        <button class="vtab" type="button" data-view="ronsen" title="Hitam–putih kontras tinggi seperti foto rontgen">Ronsen</button>
+        <button class="vtab" type="button" data-view="arsir" title="Arsiran hitam–putih; makin gelap makin rapat garisnya">Arsir</button>
+        <label class="hatch-ctl" id="hatchCtl" hidden for="hatchDensity">
+          Kerapatan
+          <select id="hatchDensity">
+            <option value="renggang">Renggang</option>
+            <option value="sedang" selected>Sedang</option>
+            <option value="rapat">Rapat</option>
+            <option value="sangat-rapat">Sangat rapat</option>
+          </select>
+        </label>
+        <span class="stage-note">tampilan visual — perhitungan tetap dari foto asli</span>
+      </div>
+      <div class="canvas-wrap"><canvas id="preview"></canvas></div>
+    </div>
+  </section>
+
+  <!-- ================= KOLOM HASIL ================= -->
+  <section class="col">
+    <div id="empty" class="card empty">
+      <p class="empty-title">Belum ada foto</p>
+      <p class="muted">
+        Hasil analisis akan muncul di sini: indikasi kondisi, tingkat kecocokan untuk beberapa
+        kemungkinan, ciri citra yang terukur, dan saran tindakan.
+      </p>
+    </div>
+    <div id="result" hidden></div>
+    <div id="tracker" class="tracker" hidden></div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <strong>Catatan penting.</strong> DermaScan adalah prototipe pengolahan citra berbasis aturan
+  (<em>rule-based</em>), bukan alat diagnosis. Hasilnya hanya indikasi awal dari warna dan tekstur
+  foto, dan tidak dapat memastikan jenis penyakit kulit — infeksi, jamur, alergi, dan kanker kulit
+  bisa memberi gambaran citra yang mirip. Untuk keluhan yang menetap, membesar, berdarah, gatal
+  hebat, atau berubah bentuk, periksakan ke dokter.
+</footer>
+
+<script src="app.js?v=5"></script>
+</body>
+</html>
