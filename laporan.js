@@ -244,19 +244,35 @@
       y += 12;
       for (var a = 0; a < res.abcde.length; a++) {
         var item = res.abcde[a];
+
+        /* ukur judul dengan huruf yang benar-benar dipakai, lalu bungkus
+           keterangannya supaya tidak bertumpuk */
+        ctx.font = 'bold 16px system-ui, "Segoe UI", Arial, sans-serif';
+        var keyW = ctx.measureText(item.key).width;
+        ctx.font = 'bold 15px system-ui, "Segoe UI", Arial, sans-serif';
+        var titleW = ctx.measureText(item.title).width;
+        ctx.font = '14px system-ui, "Segoe UI", Arial, sans-serif';
+        var textX = PAD + 36 + keyW + 10 + titleW + 10;
+        var lines = wrap(ctx, item.text, INNER - (textX - PAD) - 14);
+        var rowH = Math.max(46, 22 + lines.length * 18 + 8);
+
         ctx.fillStyle = item.warn ? COLOR.amberSoft : '#fbfdfe';
-        ctx.fillRect(PAD, y, INNER, 46);
+        ctx.fillRect(PAD, y, INNER, rowH);
+
         ctx.fillStyle = item.warn ? COLOR.amber : COLOR.muted;
         ctx.font = 'bold 16px system-ui, "Segoe UI", Arial, sans-serif';
         ctx.fillText(item.key, PAD + 12, y + 22);
+
         ctx.fillStyle = COLOR.ink;
         ctx.font = 'bold 15px system-ui, "Segoe UI", Arial, sans-serif';
-        ctx.fillText(item.title + '.', PAD + 36, y + 22);
+        ctx.fillText(item.title, PAD + 36 + keyW + 10, y + 22);
+
         ctx.fillStyle = COLOR.muted;
         ctx.font = '14px system-ui, "Segoe UI", Arial, sans-serif';
-        var textX = PAD + 36 + ctx.measureText(item.title + '. ').width;
-        var afterTitle = drawLines(ctx, item.text, textX, y + 22, INNER - (textX - PAD) - 14, 18);
-        y = Math.max(y + 46, afterTitle + 10);
+        for (var li = 0; li < lines.length; li++) {
+          ctx.fillText(lines[li], textX, y + 22 + li * 18);
+        }
+        y += rowH + 6;
       }
       y += 14;
     }
