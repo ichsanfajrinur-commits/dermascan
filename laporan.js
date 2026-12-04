@@ -5,11 +5,13 @@
    Menyusun satu gambar laporan (PNG) dari hasil analisis yang
    sedang tampil: foto, indikasi, kecocokan, ciri terukur, cek
    ABCDE, saran tindakan, catatan kualitas, dan kolom catatan
-   dokter. Tanpa server: gambar dibuat di peramban lalu diunduh.
+   dokter. Tanpa server: gambar dibuat di peramban lalu diunduh
+   atau dicetak (simpan sebagai PDF).
    ============================================================= */
 
 (function () {
   var BTN_ID = 'exportReport';
+  var PRINT_ID = 'printReport';
   var COLOR = {
     teal: '#0d8a83', ink: '#10242c', muted: '#5b7280', line: '#e2eaef',
     green: '#16794a', greenSoft: '#e6f5ec',
@@ -35,6 +37,16 @@
     btn.textContent = '📄 Unduh laporan untuk dokter';
     btn.addEventListener('click', exportReport);
     row.appendChild(btn);
+
+    /* tombol kedua: cetak / simpan sebagai PDF */
+    var print = document.createElement('button');
+    print.id = PRINT_ID;
+    print.type = 'button';
+    print.className = 'btn btn-save btn-report';
+    print.textContent = '🖨️ Cetak / simpan PDF';
+    print.title = 'Membuka dialog cetak; pilih "Simpan sebagai PDF" untuk berkas PDF.';
+    print.addEventListener('click', printReport);
+    row.appendChild(print);
   }
 
   function watch() {
@@ -360,10 +372,15 @@
     }, 4000);
   }
 
+  function currentResult() {
+    try {
+      return (typeof state !== 'undefined' && state && state.result) ? state.result : null;
+    } catch (e) { return null; }
+  }
+
   function exportReport() {
     var btn = el(BTN_ID);
-    var res = null;
-    try { res = (typeof state !== 'undefined' && state && state.result) ? state.result : null; } catch (e) { res = null; }
+    var res = currentResult();
     if (!res) return;
 
     var label = btn ? btn.textContent : '';
@@ -390,6 +407,61 @@
         var msg = el('saveMsg');
         if (msg) msg.textContent = 'Laporan gagal dibuat. Coba lagi.';
       }
+    }, 30);
+  }
+
+  /* cetak: laporan yang sama, ditempel ke halaman A4 lalu dibuka dialog cetak */
+  function printReport() {
+    var btn = el(PRINT_ID);
+    var res = currentResult();
+    if (!res) return;
+
+    var label = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Menyiapkan…'; }
+
+    setTimeout(function () {
+      var dataUrl = null;
+      try { dataUrl = buildCanvas(res).toDataURL('image/png'); } catch (e) { dataUrl = null; }
+      if (btn) { btn.disabled = false; btn.textContent = label; }
+
+      if (!dataUrl) {
+        var msg = el('saveMsg');
+        if (msg) msg.textContent = 'Cetak gagal disiapkan. Coba tombol unduh laporan.';
+        return;
+      }
+
+      var old = el('reportPrintFrame');
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+
+      var frame = document.createElement('iframe');
+      frame.id = 'reportPrintFrame';
+      frame.setAttribute('aria-hidden', 'true');
+      frame.setAttribute('tabindex', '-1');
+      frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0.01;';
+
+      frame.onload = function () {
+        try {
+          var w = frame.contentWindow;
+          w.focus();
+          w.print();
+        } catch (e) { /* peramban memblokir cetak otomatis */ }
+        setTimeout(function () {
+          if (frame.parentNode) frame.parentNode.removeChild(frame);
+        }, 120000);
+      };
+
+      frame.srcdoc = '<!doctype html><html><head><meta charset="utf-8">' +
+        '<title>Laporan DermaScan</title>' +
+        '<style>' +
+        '@page{size:A4 portrait;margin:8mm}' +
+        'html,body{margin:0;padding:0;background:#fff}' +
+        'img{display:block;width:100%;height:auto;' +
+        '-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+        '</style></head><body>' +
+        '<img src="' + dataUrl + '" alt="Laporan pemeriksaan DermaScan">' +
+        '</body></html>';
+
+      document.body.appendChild(frame);
     }, 30);
   }
 
