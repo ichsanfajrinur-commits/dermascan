@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ichsanfajrinur-commits.github.io/dermascan/sitemap.xml
