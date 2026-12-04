@@ -455,7 +455,7 @@
         '<style>' +
         '@page{size:A4 portrait;margin:8mm}' +
         'html,body{margin:0;padding:0;background:#fff}' +
-        'img{display:block;width:100%;height:auto;' +
+        'img{display:block;margin:0 auto;width:auto;height:auto;max-width:100%;max-height:281mm;' +
         '-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
         '</style></head><body>' +
         '<img src="' + dataUrl + '" alt="Laporan pemeriksaan DermaScan">' +
