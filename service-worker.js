@@ -12,7 +12,7 @@
    Naikkan angka CACHE bila daftar berkas di bawah berubah.
    ============================================================= */
 
-var CACHE = 'dermascan-v3';
+var CACHE = 'dermascan-v4';
 
 var ASSETS = [
   './',
@@ -72,8 +72,11 @@ self.addEventListener('fetch', function (event) {
   if (req.mode === 'navigate' || isManifest) {
     event.respondWith(
       fetch(req).then(function (res) {
-        var copy = res.clone();
-        caches.open(CACHE).then(function (cache) { cache.put('./index.html', copy); });
+        if (res && res.ok) {
+          var copy = res.clone();
+          var key = isManifest ? './manifest.webmanifest' : './index.html';
+          caches.open(CACHE).then(function (cache) { cache.put(key, copy); });
+        }
         return res;
       }).catch(function () {
         if (isManifest) {
