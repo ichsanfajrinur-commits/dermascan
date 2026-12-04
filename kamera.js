@@ -79,10 +79,13 @@
     } else if (q.fill < 0.2) {
       tone = 'warn';
       text = 'Dekatkan kamera — isi frame dengan area kulit';
-    } else if (q.sharp < 2.5) {
+    } else if (q.sharp < 0.4) {
+      /* ambang sengaja rendah: foto tajam tanpa banyak detail (kulit halus)
+         juga bisa bernilai kecil, jadi hanya frame yang benar-benar datar
+         yang diperingatkan agar tidak salah menuduh foto buram */
       tone = 'warn';
       text = 'Gambar kurang tajam — tahan HP diam sampai fokus';
-    } else if (q.fill < 0.35 || q.sharp < 4.5) {
+    } else if (q.fill < 0.4) {
       tone = 'ok';
       text = 'Cukup baik — isi frame sedikit lebih penuh untuk hasil terbaik';
     }
