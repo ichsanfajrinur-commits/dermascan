@@ -11,6 +11,10 @@
 <meta name="color-scheme" content="light" />
 <link rel="canonical" href="https://ichsanfajrinur-commits.github.io/dermascan/" />
 <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="DermaScan" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="DermaScan" />
 <meta property="og:locale" content="id_ID" />
@@ -41,7 +45,8 @@
     "Mode tampilan foto, ronsen, dan arsir",
     "Ekspor laporan PNG untuk dibawa ke dokter, lengkap dengan tombol cetak / simpan PDF",
     "Catatan kemajuan penyembuhan dengan perbandingan sebelum-sesudah",
-    "Peta tubuh dan riwayat per area tubuh"
+    "Peta tubuh dan riwayat per area tubuh",
+    "Bisa dipasang sebagai aplikasi dan dipakai tanpa internet"
   ]
 }
 </script>
@@ -178,6 +183,7 @@
   <ul>
     <li><strong>Foto tidak dikirim ke mana pun.</strong> Semua pengolahan citra berjalan di dalam peramban Anda; tidak ada server yang menerima gambar.</li>
     <li><strong>Tidak ada cookie pelacakan.</strong> DermaScan tidak memakai cookie iklan, analitik, atau pihak ketiga.</li>
+    <li><strong>Tersedia tanpa internet.</strong> Setelah sekali dibuka, aplikasi bisa dipasang dan dipakai offline; semua catatan tetap di perangkat ini.</li>
     <li><strong>Data tersimpan di perangkat.</strong> Foto thumbnail dan catatan kemajuan disimpan di penyimpanan lokal peramban (localStorage), hanya di perangkat ini, dan bisa dihapus kapan saja lewat tombol hapus pada catatan atau dengan membersihkan data situs di peramban.</li>
   </ul>
 </section>
@@ -189,6 +195,7 @@
 <script src="laporan.js?v=2"></script>
 <script src="peta.js?v=1"></script>
 <script src="kalibrasi.js?v=1"></script>
+<script src="pwa.js?v=1"></script>
 <script>
 /* pemberitahuan privasi: cukup ditutup sekali, diingat di perangkat */
 (function () {
