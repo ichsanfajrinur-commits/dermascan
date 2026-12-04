@@ -36,13 +36,14 @@
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "IDR" },
   "featureList": [
     "Analisis foto kulit di dalam peramban tanpa unggah ke server",
-    "Kamera langsung dengan pratinjau dalam halaman",
+    "Kamera langsung dengan pratinjau dan panduan kualitas foto",
     "Mode tampilan foto, ronsen, dan arsir",
     "Catatan kemajuan penyembuhan dengan perbandingan sebelum-sesudah"
   ]
 }
 </script>
 <link rel="stylesheet" href="style.css?v=7" />
+<link rel="stylesheet" href="kamera.css?v=1" />
 </head>
 <body>
 
@@ -92,6 +93,7 @@
         </span>
       </div>
       <div class="cam-view"><video id="camVideo" playsinline muted autoplay></video></div>
+      <p id="camHint" class="cam-hint" aria-live="polite" hidden></p>
       <div class="cam-foot">
         <button id="shoot" class="shutter" type="button" aria-label="Ambil foto" disabled></button>
         <p class="tiny">Arahkan ke area kulit, isi frame, lalu tekan tombol bulat.</p>
@@ -177,6 +179,7 @@
 <script src="analisis.js?v=7"></script>
 <script src="tampilan.js?v=7"></script>
 <script src="inti.js?v=7"></script>
+<script src="kamera.js?v=1"></script>
 <script>
 /* pemberitahuan privasi: cukup ditutup sekali, diingat di perangkat */
 (function () {
