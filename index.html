@@ -1,1 +1,210 @@
-PLACEHOLDER
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DermaScan — Periksa Kondisi Kulit dari Foto (Pengolahan Citra)</title>
+<meta name="description" content="DermaScan mengolah foto kulit di dalam peramban: mengukur warna, tekstur, tepi, bentuk, dan sebaran lesi, lalu menampilkan indikasi awal beserta alasannya. Prototipe pengolahan citra, bukan alat diagnosis medis." />
+<meta name="robots" content="index, follow, max-image-preview:large" />
+<meta name="author" content="DermaScan" />
+<meta name="theme-color" content="#0d8a83" />
+<meta name="color-scheme" content="light" />
+<link rel="canonical" href="https://ichsanfajrinur-commits.github.io/dermascan/" />
+<link rel="icon" href="favicon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="og-image.png" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="DermaScan" />
+<meta property="og:locale" content="id_ID" />
+<meta property="og:title" content="DermaScan — Periksa Kondisi Kulit dari Foto" />
+<meta property="og:description" content="Ukur warna, tekstur, tepi, bentuk, dan sebaran lesi dari foto kulit, lalu lihat indikasi awal beserta alasannya. Berjalan penuh di peramban, foto tidak dikirim ke server." />
+<meta property="og:url" content="https://ichsanfajrinur-commits.github.io/dermascan/" />
+<meta property="og:image" content="https://ichsanfajrinur-commits.github.io/dermascan/og-image.png" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Kartu DermaScan: periksa kondisi kulit dari foto, berjalan di peramban." />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="DermaScan — Periksa Kondisi Kulit dari Foto" />
+<meta name="twitter:description" content="Pengolahan citra kulit di peramban: warna, tekstur, tepi, bentuk, dan sebaran lesi. Prototipe, bukan alat diagnosis medis." />
+<meta name="twitter:image" content="https://ichsanfajrinur-commits.github.io/dermascan/og-image.png" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "DermaScan",
+  "alternateName": "DermaScan — Pemeriksaan Citra Kulit",
+  "url": "https://ichsanfajrinur-commits.github.io/dermascan/",
+  "description": "Prototipe pengolahan citra yang mengukur warna, tekstur, tepi, bentuk, dan sebaran lesi dari foto kulit, lalu memberi indikasi awal beserta alasannya. Bukan alat diagnosis medis.",
+  "inLanguage": "id-ID",
+  "applicationCategory": "HealthApplication",
+  "operatingSystem": "Web (Android, iOS, Windows, macOS)",
+  "browserRequirements": "Memerlukan JavaScript; kamera langsung memerlukan HTTPS dan izin kamera.",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "IDR" },
+  "featureList": [
+    "Analisis foto kulit di dalam peramban tanpa unggah ke server",
+    "Kamera langsung dengan pratinjau dalam halaman",
+    "Mode tampilan foto, ronsen, dan arsir",
+    "Catatan kemajuan penyembuhan dengan perbandingan sebelum-sesudah"
+  ]
+}
+</script>
+<link rel="stylesheet" href="style.css?v=7" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand"><span class="logo">◈</span> DermaScan <span class="ver">prototipe v1.0</span></div>
+  <div class="pill">Bukan alat diagnosis medis</div>
+</header>
+
+<main class="wrap">
+
+  <!-- ================= KOLOM INPUT ================= -->
+  <section class="col">
+    <h1>Periksa kondisi kulit dari foto</h1>
+    <p class="lede">
+      Unggah foto area kulit. Program mengolah citra secara otomatis untuk mengukur
+      <strong>warna, tekstur, tepi, bentuk, dan sebaran lesi</strong>, lalu memberi indikasi awal
+      beserta alasan yang bisa Anda lihat sendiri.
+    </p>
+
+    <div id="drop" class="drop" tabindex="0" role="button" aria-label="Pilih foto kulit">
+      <input type="file" id="file" accept="image/*" hidden />
+      <div class="drop-body">
+        <div class="cam">📷</div>
+        <p class="strong">Klik untuk pilih foto</p>
+        <p class="muted">atau tarik file ke area ini</p>
+        <p class="tiny">JPG / PNG · cahaya cukup · jarak 10–15 cm · tanpa make-up</p>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="openCam" class="btn" type="button">
+        <span class="btn-ico">📷</span> Ambil foto dengan kamera
+      </button>
+      <label class="btn btn-ghost" for="nativeCam">
+        <span class="btn-ico">📱</span> Kamera bawaan HP
+      </label>
+      <input type="file" id="nativeCam" accept="image/*" capture="environment" hidden />
+      <span class="actions-note">atau pilih file dari galeri di atas</span>
+    </div>
+
+    <div id="camPanel" class="cam-panel" hidden>
+      <div class="cam-head">
+        <span><span class="dot-live"></span> <span id="camStatus">Menyiapkan kamera…</span></span>
+        <span class="cam-head-actions">
+          <button id="switchCam" class="link-btn" type="button">Ganti kamera</button>
+          <button id="closeCam" class="link-btn" type="button">Tutup</button>
+        </span>
+      </div>
+      <div class="cam-view"><video id="camVideo" playsinline muted autoplay></video></div>
+      <div class="cam-foot">
+        <button id="shoot" class="shutter" type="button" aria-label="Ambil foto" disabled></button>
+        <p class="tiny">Arahkan ke area kulit, isi frame, lalu tekan tombol bulat.</p>
+      </div>
+    </div>
+
+    <div id="camError" class="cam-error" hidden></div>
+
+    <div class="tips">
+      <div class="tip"><span>1</span><p>Cahaya alami, hindari bayangan dan lampu kuning.</p></div>
+      <div class="tip"><span>2</span><p>Isi frame dengan area kulit yang diperiksa.</p></div>
+      <div class="tip"><span>3</span><p>Tanpa filter, tanpa make-up, tanpa krim.</p></div>
+      <div class="tip"><span>4</span><p>Ambil 2–3 foto dari sudut berbeda.</p></div>
+    </div>
+
+    <div id="stage" class="stage" hidden>
+      <div class="stage-head">
+        <span class="filename" id="filename">foto</span>
+        <label class="toggle"><input type="checkbox" id="showMask" checked /> Tampilkan area terdeteksi</label>
+      </div>
+      <div class="stage-tabs" role="group" aria-label="Mode tampilan">
+        <button class="vtab active" type="button" data-view="foto" title="Foto asli">Foto</button>
+        <button class="vtab" type="button" data-view="ronsen" title="Hitam–putih kontras tinggi seperti foto rontgen">Ronsen</button>
+        <button class="vtab" type="button" data-view="arsir" title="Arsiran hitam–putih; makin gelap makin rapat garisnya">Arsir</button>
+        <label class="hatch-ctl" id="hatchCtl" hidden for="hatchDensity">
+          Kerapatan
+          <select id="hatchDensity">
+            <option value="renggang">Renggang</option>
+            <option value="sedang" selected>Sedang</option>
+            <option value="rapat">Rapat</option>
+            <option value="sangat-rapat">Sangat rapat</option>
+          </select>
+        </label>
+        <span class="stage-note">tampilan visual — perhitungan tetap dari foto asli</span>
+      </div>
+      <div class="canvas-wrap"><canvas id="preview"></canvas></div>
+    </div>
+  </section>
+
+  <!-- ================= KOLOM HASIL ================= -->
+  <section class="col">
+    <div id="empty" class="card empty">
+      <p class="empty-title">Belum ada foto</p>
+      <p class="muted">
+        Hasil analisis akan muncul di sini: indikasi kondisi, tingkat kecocokan untuk beberapa
+        kemungkinan, ciri citra yang terukur, dan saran tindakan.
+      </p>
+    </div>
+    <div id="result" hidden></div>
+    <div id="tracker" class="tracker" hidden></div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <strong>Catatan penting.</strong> DermaScan adalah prototipe pengolahan citra berbasis aturan
+  (<em>rule-based</em>), bukan alat diagnosis. Hasilnya hanya indikasi awal dari warna dan tekstur
+  foto, dan tidak dapat memastikan jenis penyakit kulit — infeksi, jamur, alergi, dan kanker kulit
+  bisa memberi gambaran citra yang mirip. Untuk keluhan yang menetap, membesar, berdarah, gatal
+  hebat, atau berubah bentuk, periksakan ke dokter.
+</footer>
+
+<!-- pemberitahuan privasi / cookie -->
+<div id="cookieBar" class="cookie-bar" role="region" aria-label="Pemberitahuan privasi" hidden>
+  <p class="cookie-text">
+    <strong>Tanpa cookie pelacakan.</strong> Situs ini tidak memasang cookie iklan atau analitik, dan foto Anda tidak diunggah ke server.
+    Foto serta catatan penyembuhan hanya disimpan di peramban perangkat ini. <a href="#privasi">Ringkasan privasi</a>
+  </p>
+  <div class="cookie-actions">
+    <button id="cookieOk" class="btn btn-sm" type="button">Mengerti</button>
+  </div>
+</div>
+
+<section id="privasi" class="privacy">
+  <h2>Ringkasan privasi</h2>
+  <ul>
+    <li><strong>Foto tidak dikirim ke mana pun.</strong> Semua pengolahan citra berjalan di dalam peramban Anda; tidak ada server yang menerima gambar.</li>
+    <li><strong>Tidak ada cookie pelacakan.</strong> DermaScan tidak memakai cookie iklan, analitik, atau pihak ketiga.</li>
+    <li><strong>Data tersimpan di perangkat.</strong> Foto thumbnail dan catatan kemajuan disimpan di penyimpanan lokal peramban (localStorage), hanya di perangkat ini, dan bisa dihapus kapan saja lewat tombol hapus pada catatan atau dengan membersihkan data situs di peramban.</li>
+  </ul>
+</section>
+
+<script src="analisis.js?v=7"></script>
+<script src="tampilan.js?v=7"></script>
+<script src="inti.js?v=7"></script>
+<script>
+/* pemberitahuan privasi: cukup ditutup sekali, diingat di perangkat */
+(function () {
+  var KEY = 'dermascan.privacyNotice.v1';
+  var bar = document.getElementById('cookieBar');
+  if (!bar) return;
+  var seen = null;
+  try { seen = localStorage.getItem(KEY); } catch (e) { seen = null; }
+  if (!seen) {
+    bar.hidden = false;
+    document.body.classList.add('has-notice');
+  }
+  var btn = document.getElementById('cookieOk');
+  if (btn) {
+    btn.addEventListener('click', function () {
+      bar.hidden = true;
+      document.body.classList.remove('has-notice');
+      try { localStorage.setItem(KEY, new Date().toISOString()); } catch (e) {}
+    });
+  }
+})();
+</script>
+</body>
+</html>
