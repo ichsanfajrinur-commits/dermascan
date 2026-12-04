@@ -12,7 +12,7 @@
    Naikkan angka CACHE bila daftar berkas di bawah berubah.
    ============================================================= */
 
-var CACHE = 'dermascan-v2';
+var CACHE = 'dermascan-v3';
 
 var ASSETS = [
   './',
@@ -67,14 +67,20 @@ self.addEventListener('fetch', function (event) {
   try { url = new URL(req.url); } catch (e) { return; }
   if (url.origin !== self.location.origin) return;
 
-  /* halaman: ambil versi terbaru, kalau gagal pakai simpanan */
-  if (req.mode === 'navigate') {
+  /* halaman dan manifest: ambil versi terbaru, kalau gagal pakai simpanan */
+  var isManifest = /manifest\.webmanifest$/.test(url.pathname);
+  if (req.mode === 'navigate' || isManifest) {
     event.respondWith(
       fetch(req).then(function (res) {
         var copy = res.clone();
         caches.open(CACHE).then(function (cache) { cache.put('./index.html', copy); });
         return res;
       }).catch(function () {
+        if (isManifest) {
+          return caches.match('./manifest.webmanifest').then(function (hit) {
+            return hit || new Response('{}', { status: 200, headers: { 'Content-Type': 'application/manifest+json' } });
+          });
+        }
         return caches.match('./index.html').then(function (hit) {
           return hit || caches.match('./');
         });
