@@ -1,0 +1,100 @@
+'use strict';
+
+/* =============================================================
+   DermaScan — service worker
+
+   Menyimpan berkas aplikasi (HTML, CSS, JS, ikon) di perangkat
+   supaya DermaScan tetap bisa dibuka dan dipakai tanpa internet.
+   Karena semua berkas gaya dan skrip memakai penanda versi di
+   alamatnya (?v=...), berkas lama tidak perlu ditimpa: versi baru
+   otomatis diambil saat halaman baru menunjuk ke alamat baru.
+
+   Naikkan angka CACHE bila daftar berkas di bawah berubah.
+   ============================================================= */
+
+var CACHE = 'dermascan-v1';
+
+var ASSETS = [
+  './',
+  './index.html',
+  './style.css?v=7',
+  './kamera.css?v=1',
+  './laporan.css?v=1',
+  './peta.css?v=1',
+  './kalibrasi.css?v=1',
+  './analisis.js?v=7',
+  './tampilan.js?v=7',
+  './inti.js?v=7',
+  './kamera.js?v=1',
+  './laporan.js?v=2',
+  './peta.js?v=1',
+  './kalibrasi.js?v=1',
+  './pwa.js?v=1',
+  './manifest.webmanifest',
+  './favicon.svg',
+  './icon-192.png',
+  './icon-512.png',
+  './icon-maskable-512.png',
+];
+
+self.addEventListener('install', function (event) {
+  event.waitUntil(
+    caches.open(CACHE).then(function (cache) {
+      return cache.addAll(ASSETS);
+    }).then(function () {
+      return self.skipWaiting();
+    })
+  );
+});
+
+self.addEventListener('activate', function (event) {
+  event.waitUntil(
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.map(function (key) {
+        if (key !== CACHE) return caches.delete(key);
+        return null;
+      }));
+    }).then(function () {
+      return self.clients.claim();
+    })
+  );
+});
+
+self.addEventListener('fetch', function (event) {
+  var req = event.request;
+  if (req.method !== 'GET') return;
+
+  var url;
+  try { url = new URL(req.url); } catch (e) { return; }
+  if (url.origin !== self.location.origin) return;
+
+  /* halaman: ambil versi terbaru, kalau gagal pakai simpanan */
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req).then(function (res) {
+        var copy = res.clone();
+        caches.open(CACHE).then(function (cache) { cache.put('./index.html', copy); });
+        return res;
+      }).catch(function () {
+        return caches.match('./index.html').then(function (hit) {
+          return hit || caches.match('./');
+        });
+      })
+    );
+    return;
+  }
+
+  /* berkas lain: pakai simpanan dulu, lalu perbarui diam-diam */
+  event.respondWith(
+    caches.match(req).then(function (hit) {
+      if (hit) return hit;
+      return fetch(req).then(function (res) {
+        if (res && res.status === 200 && res.type === 'basic') {
+          var copy = res.clone();
+          caches.open(CACHE).then(function (cache) { cache.put(req, copy); });
+        }
+        return res;
+      });
+    })
+  );
+});
