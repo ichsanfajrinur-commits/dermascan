@@ -1,0 +1,95 @@
+/* ---------- kamera ronsen ---------- */
+.ron-panel {
+  margin: 12px 0 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+.ron-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 6px;
+}
+.ron-head h3 { margin: 0; font-size: 15px; }
+.ron-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+  color: #3d5561;
+  background: #eef4f6;
+  border-radius: 999px;
+  padding: 2px 7px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.ron-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 8px;
+}
+.ron-tab {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 5px 11px;
+  cursor: pointer;
+  transition: background .12s, color .12s, border-color .12s;
+}
+.ron-tab:hover { border-color: #b9ced6; color: var(--ink); }
+.ron-tab.active {
+  background: var(--teal-soft);
+  border-color: #9fd6d1;
+  color: #0b5f59;
+}
+.ron-view {
+  position: relative;
+  max-width: 420px;
+  margin: 0 0 10px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #0b1418;
+  aspect-ratio: 4 / 3;
+  cursor: pointer;
+}
+.ron-view video,
+.ron-view canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.ron-view video { opacity: 0; }
+.ron-view.mirror video,
+.ron-view.mirror canvas { transform: scaleX(-1); }
+.ron-tag {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  font-size: 11px;
+  letter-spacing: .3px;
+  color: #dff3f0;
+  background: rgba(0, 0, 0, .5);
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+.ron-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ron-msg {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  min-height: 1em;
+}
+.ron-msg.warn { color: #9a6109; }
+.ron-note { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
