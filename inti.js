@@ -198,29 +198,14 @@ async function openCamera(facing) {
   setCamStatus('Menyiapkan kamera…');
   $('shoot').disabled = true;
 
-  /* sebagian HP menolak kombinasi resolusi/facingMode tertentu:
+  /* sebagian HP dan laptop menolak kombinasi resolusi/facingMode tertentu:
      coba bertahap, dari yang paling ideal sampai paling sederhana */
-  const attempts = [
-    { audio: false, video: { facingMode: { ideal: camFacing }, width: { ideal: 1280 }, height: { ideal: 960 } } },
-    { audio: false, video: { facingMode: camFacing } },
-    { audio: false, video: true },
-  ];
-
-  let lastErr = null;
-  for (const constraints of attempts) {
-    try {
-      camStream = await navigator.mediaDevices.getUserMedia(constraints);
-      lastErr = null;
-      break;
-    } catch (err) {
-      lastErr = err;
-      if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) break;
-    }
-  }
+  const got = await openStream(camFacing);
+  camStream = got.stream;
 
   if (!camStream) {
     panel.hidden = true;
-    showCamError(camErrorMessage(lastErr));
+    showCamError(camErrorMessage(got.err, got.cams), got.err);
     return;
   }
 
@@ -240,7 +225,12 @@ async function openCamera(facing) {
   const ok = await waitForVideo(video);
   $('shoot').disabled = !ok;
   if (ok) {
-    setCamStatus((camFacing === 'user' ? 'Kamera depan' : 'Kamera belakang') + ' aktif');
+    /* laptop biasanya tidak melaporkan facingMode: jangan tulis "kamera belakang" */
+    const settings = (camStream.getVideoTracks()[0] || {}).getSettings ? camStream.getVideoTracks()[0].getSettings() : {};
+    const side = settings.facingMode === 'user' ? 'Kamera depan'
+      : settings.facingMode === 'environment' ? 'Kamera belakang'
+      : 'Kamera';
+    setCamStatus(side + ' aktif');
   } else {
     setCamStatus('Kamera terbuka, gambar belum muncul');
     showCamError('Kamera terbuka tetapi gambarnya belum muncul. Tekan "Nyalakan lagi"; kalau tetap begitu, tutup aplikasi lain yang sedang memakai kamera lalu coba lagi.');
@@ -262,18 +252,68 @@ function releaseCamera() {
   }
 }
 
-function camErrorMessage(err) {
+/* daftar kamera yang dikenali peramban (label bisa kosong sebelum izin diberikan) */
+async function listCameras() {
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return [];
+    const list = await navigator.mediaDevices.enumerateDevices();
+    return list.filter((d) => d.kind === 'videoinput');
+  } catch (err) {
+    return [];
+  }
+}
+
+/* buka kamera bertahap: sesuai arah kamera, lalu per kamera yang terdeteksi,
+   terakhir permintaan paling sederhana. Ini yang membuat laptop yang menolak
+   facingMode tetap bisa membuka kameranya. */
+async function openStream(facing) {
+  const cams = await listCameras();
+  const size = { width: { ideal: 1280 }, height: { ideal: 960 } };
+  const attempts = [
+    { audio: false, video: { facingMode: { ideal: facing }, ...size } },
+    { audio: false, video: { facingMode: facing } },
+  ];
+  cams.forEach((cam) => {
+    if (cam.deviceId) attempts.push({ audio: false, video: { deviceId: { exact: cam.deviceId }, ...size } });
+    if (cam.deviceId) attempts.push({ audio: false, video: { deviceId: { exact: cam.deviceId } } });
+  });
+  attempts.push({ audio: false, video: true });
+
+  let lastErr = null;
+  for (const constraints of attempts) {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia(constraints);
+      return { stream, err: null, cams };
+    } catch (err) {
+      lastErr = err;
+      if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) break;
+    }
+  }
+  return { stream: null, err: lastErr, cams };
+}
+
+function camErrorMessage(err, cams) {
   const name = (err && err.name) || '';
+  const count = Array.isArray(cams) ? cams.length : 0;
+
   if (name === 'NotAllowedError' || name === 'SecurityError') {
-    return 'Izin kamera ditolak. Aktifkan izin kamera untuk situs ini di pengaturan peramban, lalu tekan tombol kamera lagi.';
+    return 'Izin kamera belum diberikan. Di laptop: ketuk ikon kamera (atau gembok) di ujung alamat situs, pilih "Izinkan", lalu muat ulang halaman. Di HP: izinkan kamera saat permintaannya muncul.';
   }
-  if (name === 'NotFoundError' || name === 'OverconstrainedError') {
-    return 'Kamera tidak ditemukan pada perangkat ini. Gunakan unggah file foto sebagai gantinya.';
+  if (name === 'NotReadableError' || name === 'AbortError' || name === 'TrackStartError') {
+    return 'Kamera sedang dipakai program lain. Tutup aplikasi yang memakai kamera (Zoom, Teams, Google Meet, atau aplikasi kamera), lalu tekan "Nyalakan lagi".';
   }
-  if (name === 'NotReadableError' || name === 'AbortError') {
-    return 'Kamera sedang dipakai aplikasi lain. Tutup aplikasi tersebut (atau tab lain yang memakai kamera), lalu coba lagi.';
+  if (name === 'OverconstrainedError' || name === 'ConstraintNotSatisfiedError') {
+    return 'Kamera menolak pengaturan gambar yang diminta. Tutup lalu buka lagi tombol kamera, atau pakai unggah foto dari galeri.';
   }
-  return 'Kamera tidak dapat dibuka. Pastikan halaman diakses lewat HTTPS/localhost dan izin kamera sudah diberikan.';
+  if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+    return count > 0
+      ? 'Kamera terdeteksi (' + count + ' kamera) tetapi tidak bisa dibuka. Biasanya karena kamera dimatikan lewat tombol privasi/Fn di laptop, atau izinnya diblokir sistem (Windows: Privasi & keamanan → Kamera; macOS: Pengaturan Sistem → Privasi & Keamanan → Kamera). Setelah diizinkan, muat ulang halaman lalu coba lagi.'
+      : 'Perangkat ini tidak mendeteksi kamera. Sebagian laptop punya tombol penutup kamera; pastikan kamera menyala. Atau pakai tombol "Kamera bawaan HP" / unggah foto dari galeri.';
+  }
+  if (name === 'TypeError') {
+    return 'Peramban menolak permintaan kamera dari halaman ini. Pastikan halaman dibuka langsung di peramban (bukan di dalam aplikasi lain) lewat alamat https, lalu coba lagi.';
+  }
+  return 'Kamera tidak dapat dibuka' + (name ? ' (' + name + ')' : '') + '. Pastikan halaman diakses lewat https dan izin kamera sudah diberikan, atau pakai unggah foto.';
 }
 
 function closeCamera() {
@@ -311,26 +351,28 @@ function shootPhoto() {
   processSource(frame, name);
 }
 
-function showCamError(msg) {
+function showCamError(msg, err) {
   const box = $('camError');
   if (!box) { window.alert(String(msg).replace(/<[^>]+>/g, ' ')); return; }
   box.innerHTML = '<b>Kamera tidak aktif</b>' + msg +
     ' <button type="button" class="link-btn" id="camRetry">Nyalakan lagi</button>' +
-    techNote();
+    techNote(err);
   box.hidden = false;
   const retry = $('camRetry');
   if (retry) retry.addEventListener('click', () => safeOpenCamera());
 }
 
 /* ringkasan teknis singkat agar penyebab mudah dikenali */
-function techNote() {
+function techNote(err) {
   const ua = navigator.userAgent || '';
   const device = /iPhone|iPad|iPod/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : 'Desktop';
   const md = navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? 'ada' : 'tidak ada';
+  const name = err && err.name ? err.name : '';
   return '<span class="tech">Diagnosa: ' + device +
     ' · protokol ' + location.protocol.replace(':', '') +
     ' · aman=' + (window.isSecureContext ? 'ya' : 'tidak') +
-    ' · akses kamera=' + md + '</span>';
+    ' · akses kamera=' + md +
+    (name ? ' · galat=' + name : '') + '</span>';
 }
 
 /* pembungkus: kesalahan apa pun tetap tampil sebagai pesan, bukan tombol diam */
@@ -339,10 +381,10 @@ function safeOpenCamera(facing) {
     const p = openCamera(facing);
     if (p && typeof p.catch === 'function') {
       p.catch((err) => showCamError('Terjadi kesalahan saat membuka kamera: ' +
-        ((err && err.message) || err) + '.'));
+        ((err && err.message) || err) + '.', err));
     }
   } catch (err) {
-    showCamError('Terjadi kesalahan saat membuka kamera: ' + ((err && err.message) || err) + '.');
+    showCamError('Terjadi kesalahan saat membuka kamera: ' + ((err && err.message) || err) + '.', err);
   }
 }
 
