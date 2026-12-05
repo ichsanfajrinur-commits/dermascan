@@ -123,6 +123,12 @@
     m.className = 'ron-msg' + (kind ? ' ' + kind : '');
   }
 
+  /* pesan galat kamera: pakai penjelasan yang sama dengan tombol kamera utama */
+  function camMessage(err, cams) {
+    if (typeof window.camErrorMessage === 'function') return window.camErrorMessage(err, cams);
+    return 'Kamera tidak bisa dibuka. Periksa izin kamera, atau pakai "Kamera bawaan HP".';
+  }
+
   function setTag() {
     var tag = el('ronTag');
     if (tag) tag.textContent = mode === 'kontras' ? 'tampilan kontras'
@@ -161,36 +167,39 @@
     stopCam();
     setMsg('Menyiapkan kamera…');
 
-    var attempts = [
-      { audio: false, video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 960 } } },
-      { audio: false, video: { facingMode: facing } },
-      { audio: false, video: true },
-    ];
+    /* buka kamera dengan cara yang sama seperti tombol kamera utama:
+       sesuai arah kamera, lalu per kamera yang terdeteksi, terakhir
+       permintaan paling sederhana (openStream di inti.js) */
+    var open = typeof window.openStream === 'function' ? window.openStream : function (dir) {
+      return navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: dir } } })
+        .then(function (s) { return { stream: s, err: null, cams: [] }; })
+        .catch(function (err) { return { stream: null, err: err, cams: [] }; });
+    };
 
-    var i = 0;
-    function attempt() {
-      if (i >= attempts.length) {
-        setMsg('Kamera tidak bisa dibuka. Periksa izin kamera, atau pakai "Kamera bawaan HP".', 'warn');
+    open(facing).then(function (got) {
+      if (!got || !got.stream) {
+        setMsg(camMessage(got && got.err, got && got.cams), 'warn');
         return;
       }
-      navigator.mediaDevices.getUserMedia(attempts[i++]).then(function (s) {
-        stream = s;
-        v.srcObject = s;
-        v.play().catch(function () { /* iOS kadang menunggu ketukan */ });
-        var view = el('ronView');
-        if (view) view.classList.toggle('mirror', facing === 'user');
-        startLoop();
-        setMsg('Arahkan ke area kulit. Ketuk mode untuk melihat tampilan lain, lalu jepret.');
-      }).catch(function (err) {
-        var name = (err && err.name) || '';
-        if (name === 'NotAllowedError' || name === 'SecurityError') {
-          setMsg('Izin kamera ditolak. Aktifkan izin kamera untuk situs ini, lalu coba lagi.', 'warn');
-          return;
-        }
-        attempt();
-      });
-    }
-    attempt();
+
+      stream = got.stream;
+      var track = stream.getVideoTracks()[0];
+      if (track) {
+        var s = track.getSettings ? track.getSettings() : {};
+        if (s.facingMode === 'user' || s.facingMode === 'environment') facing = s.facingMode;
+        track.addEventListener('ended', function () {
+          setMsg('Kamera berhenti — ketuk tombol "Kamera ronsen" untuk menyalakan lagi.', 'warn');
+          stopCam();
+        });
+      }
+
+      v.srcObject = stream;
+      v.play().catch(function () { /* iOS kadang menunggu ketukan */ });
+      var view = el('ronView');
+      if (view) view.classList.toggle('mirror', facing === 'user');
+      startLoop();
+      setMsg('Arahkan ke area kulit. Ketuk mode untuk melihat tampilan lain, lalu jepret.');
+    });
   }
 
   /* ---------- jepret lalu periksa ---------- */
