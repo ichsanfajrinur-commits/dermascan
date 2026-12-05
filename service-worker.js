@@ -1,18 +1,4 @@
-'use strict';
-
-/* =============================================================
-   DermaScan — service worker
-
-   Menyimpan berkas aplikasi (HTML, CSS, JS, ikon) di perangkat
-   supaya DermaScan tetap bisa dibuka dan dipakai tanpa internet.
-   Karena semua berkas gaya dan skrip memakai penanda versi di
-   alamatnya (?v=...), berkas lama tidak perlu ditimpa: versi baru
-   otomatis diambil saat halaman baru menunjuk ke alamat baru.
-
-   Naikkan angka CACHE bila daftar berkas di bawah berubah.
-   ============================================================= */
-
-var CACHE = 'dermascan-v5';
+var CACHE = 'dermascan-v6';
 
 var ASSETS = [
   './',
@@ -25,7 +11,7 @@ var ASSETS = [
   './ronsen.css?v=1',
   './analisis.js?v=7',
   './tampilan.js?v=7',
-  './inti.js?v=7',
+  './inti.js?v=8',
   './kamera.js?v=1',
   './laporan.js?v=2',
   './peta.js?v=1',
