@@ -353,7 +353,7 @@ function analyze(img) {
       if (F.darkness > 12) { sc += 1; why.push('area lebih pekat/gelap dari kulit sekitar'); }
       if (F.areaBig > 0.05) { sc += 1; why.push('lesi menempati porsi besar frame'); }
     }
-    C.push({ id: 'melanoma', name: 'Suspek nevus atipikal / melanoma', max: 8, score: Math.min(sc, 8), why, level: 'rujuk' });
+    C.push({ id: 'melanoma', name: 'Suspek nevus atipikal / melanoma', max: 8, score: Math.min(sc, 8), why, level: 'mendesak' });
   }
 
   /* 2.6 pigmentasi / bekas luka */
@@ -418,8 +418,8 @@ function analyze(img) {
   /* ---- kesimpulan ---- */
   let level, headline, summary;
   if (top.id === 'melanoma') {
-    level = 'rujuk';
-    headline = 'Perlu pemeriksaan dokter kulit';
+    level = 'mendesak';
+    headline = 'Perlu segera diperiksa dokter kulit';
     summary = 'Pola citra menunjukkan ciri yang perlu diperiksa langsung oleh tenaga kesehatan: ' +
       (melanoma.why.slice(0, 2).join(', ') || 'perubahan warna dan bentuk') + '.';
   } else if (top.id === 'normal') {
@@ -427,7 +427,8 @@ function analyze(img) {
     headline = 'Tidak ada lesi mencolok';
     summary = 'Tidak ditemukan area yang menyimpang jauh dari warna kulit sekitarnya pada foto ini.';
   } else if (top.ratio >= 0.6) {
-    level = 'perhatian';
+    /* bisul dan kudis biasanya perlu obat dari dokter: ditandai merah */
+    level = (top.id === 'bisul' || top.id === 'kudis') ? 'rujuk' : 'perhatian';
     headline = top.name;
     summary = 'Ciri citra paling cocok dengan ' + top.name.toLowerCase() + '.';
   } else {
@@ -517,3 +518,4 @@ function analyze(img) {
     advice: ADVICE[top.id] || [], abcde, issues,
   };
 }
+
