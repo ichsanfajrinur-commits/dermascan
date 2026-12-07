@@ -9,14 +9,14 @@ function renderResult(res) {
   $('empty').hidden = true;
   box.hidden = false;
 
-  const levelLabel = { aman: 'Indikasi aman', perhatian: 'Perlu perhatian', rujuk: 'Perlu rujukan' }[res.level];
+  const levelLabel = { aman: 'Indikasi aman', perhatian: 'Perlu perhatian', rujuk: 'Perlu diperiksa dokter', mendesak: 'Perlu segera diperiksa' }[res.level] || 'Hasil analisis';
   const conf = Math.round(res.top.ratio * 100);
 
   const scores = res.conditions.map((c) => {
     const isTop = c.id === res.top.id;
     const cls = ['score-row'];
     if (isTop) cls.push('top');
-    if (c.id === 'melanoma') cls.push('rujuk');
+    if (c.id === 'melanoma') cls.push('mendesak');
     return `
       <div class="${cls.join(' ')}">
         <div class="score-name">${c.name}</div>
