@@ -84,6 +84,34 @@
   padding: 2px 7px;
   border-radius: 6px;
 }
+.ron-ctl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+  margin: 2px 0 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ron-ctl label { display: inline-flex; align-items: center; gap: 6px; }
+.ron-ctl select {
+  font: inherit;
+  font-size: 12px;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 3px 6px;
+}
+.ron-ctl input[type="color"] {
+  width: 30px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
 .ron-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .ron-msg {
   margin: 8px 0 0;
