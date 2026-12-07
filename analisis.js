@@ -62,6 +62,7 @@ function analyze(img) {
   /* bila hampir tak ada kontras (mis. lesi memenuhi frame), analisis area
      tengah frame; luas lesi diperkirakan dari beda warna tengah vs cincin luar */
   let fallbackCenter = false;
+  let fallbackContrast = 0;   /* beda warna tengah vs cincin luar, saat kontras rendah */
   if (areaFrac < 0.008) {
     fallbackCenter = true;
     mask.fill(0); maskCount = 0;
@@ -80,6 +81,7 @@ function analyze(img) {
     const contrast = inN && outN
       ? Math.hypot(inR / inN - outR / outN, inG / inN - outG / outN, inB / inN - outB / outN)
       : 0;
+    fallbackContrast = contrast;
     if (contrast > 22) areaFrac = 0.28;
 
     for (let y = 0; y < h; y++) {
@@ -298,7 +300,16 @@ function analyze(img) {
     issues.push('Lesi tampak kecil di dalam foto. Dekatkan kamera sampai area yang diperiksa mengisi sekitar sepertiga layar.');
   }
 
-  if (fallbackCenter) issues.push('Kontras lesi dengan kulit sekitarnya rendah — area tengah frame dianalisis sebagai perkiraan.');
+  /* saat kontras sangat rendah, citra tidak memberi batas lesi yang jelas.
+     Bedakan dua kemungkinan: lesi memenuhi hampir seluruh foto (kontras tengah
+     vs pinggir tinggi) atau lesi tidak menonjol / terlalu jauh (kontras rendah). */
+  if (fallbackCenter) {
+    if (fallbackContrast > 22) {
+      issues.push('Lesi tampak memenuhi sebagian besar foto. Mundurkan sedikit (sekitar 15–20 cm) agar tepi lesi dan kulit di sekitarnya ikut terlihat.');
+    } else {
+      issues.push('Tidak ada area lesi yang menonjol di foto ini. Dekatkan kamera sampai lesi mengisi sekitar sepertiga layar dan berada di tengah foto.');
+    }
+  }
 
   /* =============================================================
      2. PENILAIAN KONDISI (skor aturan + alasan)
