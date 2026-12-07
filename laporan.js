@@ -165,13 +165,15 @@
     var colW = photo ? INNER - photoW - 28 : INNER;
     var cy = photoY;
 
-    var levelLabel = { aman: 'Indikasi aman', perhatian: 'Perlu perhatian', rujuk: 'Perlu rujukan' }[res.level] || 'Hasil analisis';
+    var levelLabel = { aman: 'Indikasi aman', perhatian: 'Perlu perhatian', rujuk: 'Perlu diperiksa dokter', mendesak: 'Perlu segera diperiksa' }[res.level] || 'Hasil analisis';
     var conf = Math.round((res.top && res.top.ratio ? res.top.ratio : 0) * 100);
-    var tone = res.level === 'rujuk'
-      ? { bg: COLOR.redSoft, fg: COLOR.red }
-      : res.level === 'aman'
-        ? { bg: COLOR.greenSoft, fg: COLOR.green }
-        : { bg: COLOR.amberSoft, fg: COLOR.amber };
+    var tone = res.level === 'mendesak'
+      ? { bg: '#f2dcdc', fg: '#6f1b14' }
+      : res.level === 'rujuk'
+        ? { bg: COLOR.redSoft, fg: COLOR.red }
+        : res.level === 'aman'
+          ? { bg: COLOR.greenSoft, fg: COLOR.green }
+          : { bg: COLOR.amberSoft, fg: COLOR.amber };
 
     ctx.fillStyle = tone.bg;
     var boxTop = cy;
