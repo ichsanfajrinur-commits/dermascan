@@ -126,8 +126,24 @@
     if (retry) retry.hidden = kind !== 'warn';
   }
 
-  /* pesan galat kamera: pakai penjelasan yang sama dengan tombol kamera utama */
+  /* tulis status izin kamera dari peramban: diblokir / belum diizinkan */
+  function notePermission() {
+    if (!navigator.permissions || !navigator.permissions.query) return;
+    navigator.permissions.query({ name: 'camera' }).then(function (st) {
+      var label = st.state === 'denied' ? 'diblokir'
+        : st.state === 'granted' ? 'diizinkan' : 'belum diizinkan';
+      var m = el('ronMsg');
+      if (m && m.textContent && m.textContent.indexOf('Status izin') < 0) {
+        m.textContent = m.textContent + ' Status izin di peramban: ' + label + '.';
+      }
+    }).catch(function () { /* peramban tidak mendukung pemeriksaan izin */ });
+  }
+
   function camMessage(err, cams) {
+    var name = (err && err.name) || '';
+    if (name === 'NotAllowedError' || name === 'SecurityError') {
+      return 'Izin kamera diblokir untuk situs ini, jadi peramban tidak menanyakan lagi. Di Chrome/Edge: klik ikon kamera atau gembok di kiri alamat situs, pilih Kamera lalu Izinkan. Bila pilihan itu tidak muncul, buka Setelan situs (atau chrome://settings/content/camera), cari larangan untuk situs ini lalu hapus, kemudian muat ulang halaman dengan Ctrl+R. Di Windows, pastikan juga Setelan, Privasi & keamanan, Kamera menyala dan "Izinkan aplikasi desktop mengakses kamera" aktif, serta kamera tidak dimatikan lewat tombol Fn. Sementara itu, tombol "Kamera bawaan HP" dan unggah foto tetap bisa dipakai.';
+    }
     if (typeof window.camErrorMessage === 'function') return window.camErrorMessage(err, cams);
     return 'Kamera tidak bisa dibuka. Periksa izin kamera, atau pakai "Kamera bawaan HP".';
   }
@@ -191,6 +207,7 @@
         var err = got && got.err;
         var nm = (err && err.name) || '';
         setMsg(camMessage(err, got && got.cams) + (nm ? ' (galat: ' + nm + ')' : ''), 'warn');
+        if (nm === 'NotAllowedError' || nm === 'SecurityError') notePermission();
         return;
       }
 
