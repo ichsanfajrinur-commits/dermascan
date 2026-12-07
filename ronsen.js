@@ -32,6 +32,9 @@
   var aiStamp = 0;
   var segBusy = false;
   var mask = null, maskW = 0, maskH = 0;
+  var B_THICK = 1;                 /* ketebalan garis, dalam piksel pratinjau */
+  var B_DASH = false;              /* garis putus-putus */
+  var B_RGB = [255, 214, 10];      /* warna garis */
   var AI_CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
   var AI_MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
 
@@ -220,14 +223,22 @@
     return { m: m, w: w, h: h };
   }
 
+  /* warna garis dari kotak warna (#rrggbb) */
+  function setColor(hex) {
+    var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+    if (!m) return;
+    var n = parseInt(m[1], 16);
+    B_RGB = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
   /* gambar garis batas antara kulit/tubuh dan latar */
   function drawBoundary(out, w, h, src) {
     var mw = src.w, mh = src.h, m = src.m;
     if (!mw || !mh || !m) return;
 
     var sx = w / mw, sy = h / mh;
-    var bw = Math.max(1, Math.round(sx));
-    var bh = Math.max(1, Math.round(sy));
+    var tebal = Math.max(1, Math.min(6, B_THICK || 1));
+    var r = B_RGB[0], g2 = B_RGB[1], b2 = B_RGB[2];
 
     for (var my = 0; my < mh; my++) {
       for (var mx = 0; mx < mw; mx++) {
@@ -238,13 +249,16 @@
           (my < mh - 1 && m[i + mw] !== v);
         if (!tepi) continue;
 
+        /* garis putus-putus: 5 bagian terlihat, 3 bagian kosong */
+        if (B_DASH && ((mx + my) % 8) >= 5) continue;
+
         var px = (mx * sx) | 0, py = (my * sy) | 0;
-        for (var yy = py; yy < py + bh && yy < h; yy++) {
-          for (var xx = px; xx < px + bw && xx < w; xx++) {
+        for (var yy = py; yy < py + tebal && yy < h; yy++) {
+          for (var xx = px; xx < px + tebal && xx < w; xx++) {
             var o = (yy * w + xx) << 2;
-            out[o] = 255;
-            out[o + 1] = 214;
-            out[o + 2] = 10;
+            out[o] = r;
+            out[o + 1] = g2;
+            out[o + 2] = b2;
             out[o + 3] = 255;
           }
         }
@@ -452,6 +466,11 @@
       '<button class="ron-tab" type="button" data-mode="asli">Foto asli</button>' +
       '</div>' +
       '<label class="toggle"><input type="checkbox" id="ronBoundary" checked /> Garis batas kulit &amp; latar <span id="ronAi" class="tiny"></span></label>' +
+      '<div class="ron-ctl">' +
+      '<label>Gaya <select id="ronDash"><option value="penuh" selected>garis penuh</option><option value="putus">putus-putus</option></select></label>' +
+      '<label>Tebal <select id="ronThick"><option value="1" selected>tipis</option><option value="2">sedang</option><option value="3">tebal</option><option value="4">sangat tebal</option></select></label>' +
+      '<label>Warna <input type="color" id="ronColor" value="#ffd60a" /></label>' +
+      '</div>' +
       '<div class="ron-view" id="ronView">' +
       '<video id="ronVideo" playsinline muted autoplay></video>' +
       '<canvas id="ronCanvas" width="320" height="240"></canvas>' +
@@ -494,6 +513,26 @@
       facing = facing === 'environment' ? 'user' : 'environment';
       startCam();
     });
+
+    /* pengaturan garis batas: gaya, ketebalan, warna */
+    var dash = el('ronDash');
+    if (dash) dash.addEventListener('change', function () { B_DASH = dash.value === 'putus'; tick(); });
+
+    var thick = el('ronThick');
+    if (thick) {
+      B_THICK = parseInt(thick.value, 10) || 1;
+      thick.addEventListener('change', function () {
+        B_THICK = parseInt(thick.value, 10) || 1;
+        tick();
+      });
+    }
+
+    var col = el('ronColor');
+    if (col) {
+      setColor(col.value);
+      col.addEventListener('input', function () { setColor(col.value); tick(); });
+      col.addEventListener('change', function () { setColor(col.value); tick(); });
+    }
 
     /* garis batas kulit/latar: bisa dimatikan, AI disiapkan saat panel dipakai */
     var boundary = el('ronBoundary');
