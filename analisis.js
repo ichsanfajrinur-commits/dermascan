@@ -280,9 +280,24 @@ function analyze(img) {
 
   /* ---- kualitas foto ---- */
   const issues = [];
-  if (lapVar < 28) issues.push('Foto tampak kurang tajam / sedikit blur. Tahan kamera lebih stabil.');
-  if (brightness < 60) issues.push('Foto terlalu gelap. Ambil di tempat yang lebih terang.');
-  if (brightness > 215) issues.push('Foto terlalu terang (overexposed). Hindari lampu langsung.');
+  if (lapVar < 28) issues.push('Foto tampak kurang tajam / sedikit blur. Tahan kamera lebih stabil, lalu ketuk layar untuk memfokuskan.');
+  if (brightness < 60) issues.push('Foto terlalu gelap. Ambil di tempat yang lebih terang atau dekatkan ke jendela.');
+  if (brightness > 215) issues.push('Foto terlalu terang. Hindari lampu langsung atau kilat, lalu ambil ulang.');
+
+  /* warna cahaya: kulit normalnya hangat (merah lebih tinggi dari biru).
+     Selisih ekstrem menandakan lampu kuning atau cahaya kebiruan yang
+     menggeser warna lesi, sehingga angka kemerahan ikut meleset. */
+  const warm = ref.r - ref.b;
+  if (warm > 125) issues.push('Cahaya tampak kekuningan. Pakai tombol "Kalibrasi cahaya" dengan kertas putih, atau memotret dekat jendela.');
+  else if (warm < 5) issues.push('Cahaya tampak kebiruan / terlalu dingin. Pakai tombol "Kalibrasi cahaya" dengan kertas putih agar warna lesi tidak bergeser.');
+
+  /* jarak kamera: area yang diperiksa terlalu kecil atau memenuhi seluruh foto */
+  if (!fallbackCenter && areaFrac > 0.55) {
+    issues.push('Area yang diperiksa hampir memenuhi seluruh foto. Mundurkan sedikit agar tepi lesi dan kulit sekitarnya ikut terlihat.');
+  } else if (!fallbackCenter && areaFrac < 0.01) {
+    issues.push('Lesi tampak kecil di dalam foto. Dekatkan kamera sampai area yang diperiksa mengisi sekitar sepertiga layar.');
+  }
+
   if (fallbackCenter) issues.push('Kontras lesi dengan kulit sekitarnya rendah — area tengah frame dianalisis sebagai perkiraan.');
 
   /* =============================================================
@@ -518,4 +533,3 @@ function analyze(img) {
     advice: ADVICE[top.id] || [], abcde, issues,
   };
 }
-
