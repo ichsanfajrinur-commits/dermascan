@@ -459,7 +459,7 @@
       '<h3>Kamera ronsen <span class="ron-badge">efek tampilan</span></h3>' +
       '<button id="ronClose" class="link-btn" type="button">Tutup</button>' +
       '</div>' +
-      '<p class="tiny">Tampilan rontgen membuat tekstur, bercak, dan tepi lesi lebih terlihat saat memotret. Ini efek hitam-putih kontras tinggi, bukan sinar-X sungguhan dan tidak menembus kulit — angka analisis tetap dihitung dari foto asli.</p>' +
+      '<p class="tiny">Tampilan rontgen membuat tekstur, bercak, dan tepi lesi lebih terlihat saat memotret. Ini <strong>hanya efek gambar</strong> (hitam-putih kontras tinggi), bukan sinar-X sungguhan, tidak menembus kulit, dan belum memeriksa apa pun. <strong>Pemeriksaan sebenarnya baru berjalan saat Anda menekan “Jepret &amp; periksa”</strong> — yang diperiksa adalah foto asli berwarnanya, bukan tampilan ronsen ini.</p>' +
       '<div class="ron-tabs" role="group" aria-label="Mode kamera ronsen">' +
       '<button class="ron-tab active" type="button" data-mode="ronsen">Ronsen</button>' +
       '<button class="ron-tab" type="button" data-mode="kontras">Kontras</button>' +
