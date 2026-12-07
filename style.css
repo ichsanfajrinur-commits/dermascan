@@ -227,6 +227,7 @@ canvas { max-width: 100%; height: auto; display: block; border-radius: 6px; }
 .verdict.aman { background: var(--green-soft); border-color: #bfe3cd; color: #0e5b38; }
 .verdict.perhatian { background: var(--amber-soft); border-color: #f2dcb4; color: #7d4c05; }
 .verdict.rujuk { background: var(--red-soft); border-color: #f6cdc9; color: #8c1d17; }
+.verdict.mendesak { background: #f4dada; border-color: #d9b1ad; color: #6f1b14; }
 
 .section-title {
   font-size: 11px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase;
@@ -244,6 +245,8 @@ canvas { max-width: 100%; height: auto; display: block; border-radius: 6px; }
 .score-row.top .score-fill { background: linear-gradient(90deg, #12a79e, #0b6d78); }
 .score-row.rujuk.top .score-name { color: var(--red); }
 .score-row.rujuk.top .score-fill { background: linear-gradient(90deg, #d9534a, #b3261e); }
+.score-row.mendesak.top .score-name { color: #6f1b14; }
+.score-row.mendesak.top .score-fill { background: linear-gradient(90deg, #a33c31, #6f1b14); }
 
 /* metrics */
 .metrics {
