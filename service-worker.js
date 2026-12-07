@@ -12,23 +12,23 @@
    Naikkan angka CACHE bila daftar berkas di bawah berubah.
    ============================================================= */
 
-var CACHE = 'dermascan-v14';
+var CACHE = 'dermascan-v15';
 
 var ASSETS = [
   './',
   './index.html',
-  './style.css?v=7',
+  './style.css?v=8',
   './kamera.css?v=1',
   './laporan.css?v=1',
-  './peta.css?v=1',
+  './peta.css?v=2',
   './kalibrasi.css?v=1',
   './ronsen.css?v=2',
-  './analisis.js?v=8',
-  './tampilan.js?v=7',
+  './analisis.js?v=9',
+  './tampilan.js?v=8',
   './inti.js?v=8',
   './kamera.js?v=1',
-  './laporan.js?v=2',
-  './peta.js?v=1',
+  './laporan.js?v=3',
+  './peta.js?v=2',
   './kalibrasi.js?v=1',
   './ronsen.js?v=9',
   './pwa.js?v=1',
