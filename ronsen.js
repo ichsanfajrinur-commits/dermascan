@@ -119,10 +119,15 @@
       var img = workCtx.getImageData(0, 0, w, h);
       var px = renderFrame(img, mode);
 
-      /* garis batas kulit/tubuh di atas tampilan */
+      /* garis batas kulit/tubuh di atas tampilan.
+         Peta dari AI dibuat dari seluruh frame kamera, sedangkan layar
+         hanya menampilkan bagian tengah yang diperbesar — jadi peta itu
+         ikut dipotong dengan kadar pendekatan yang sama (frac). */
       if (BOUNDARY_ON) {
         segment();
-        drawBoundary(px, w, h, personMask() || skinMask(img));
+        var pm = personMask();
+        if (pm) drawBoundary(px, w, h, pm, 1 / ZOOM);
+        else drawBoundary(px, w, h, skinMask(img), 1);
       }
 
       liveCtx.putImageData(new ImageData(px, w, h), 0, 0);
@@ -237,28 +242,41 @@
     B_RGB = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   }
 
-  /* gambar garis batas antara kulit/tubuh dan latar */
-  function drawBoundary(out, w, h, src) {
+  /* gambar garis batas antara kulit/tubuh dan latar.
+     frac = bagian peta yang terlihat (1 = seluruh frame, 0,25 = 4x) */
+  function drawBoundary(out, w, h, src, frac) {
     var mw = src.w, mh = src.h, m = src.m;
     if (!mw || !mh || !m) return;
 
-    var sx = w / mw, sy = h / mh;
+    /* potong peta sesuai pendekatan, tepat seperti potongan gambar kamera */
+    frac = (frac > 0 && frac <= 1) ? frac : 1;
+    var cx0 = Math.round((1 - frac) / 2 * mw);
+    var cx1 = Math.round((1 + frac) / 2 * mw);
+    var cy0 = Math.round((1 - frac) / 2 * mh);
+    var cy1 = Math.round((1 + frac) / 2 * mh);
+    if (cx1 - cx0 < 2) { cx0 = 0; cx1 = mw; }
+    if (cy1 - cy0 < 2) { cy0 = 0; cy1 = mh; }
+
+    var cw = cx1 - cx0, ch = cy1 - cy0;
+    var sx = w / cw, sy = h / ch;
     var tebal = Math.max(1, Math.min(6, B_THICK || 1));
     var r = B_RGB[0], g2 = B_RGB[1], b2 = B_RGB[2];
 
-    for (var my = 0; my < mh; my++) {
-      for (var mx = 0; mx < mw; mx++) {
+    for (var my = cy0; my < cy1; my++) {
+      for (var mx = cx0; mx < cx1; mx++) {
         var i = my * mw + mx, v = m[i];
-        var tepi = (mx > 0 && m[i - 1] !== v) ||
-          (mx < mw - 1 && m[i + 1] !== v) ||
-          (my > 0 && m[i - mw] !== v) ||
-          (my < mh - 1 && m[i + mw] !== v);
+        /* tepi hanya dibandingkan di dalam bagian yang terlihat, supaya
+           ujung potongan tidak muncul sebagai garis palsu */
+        var tepi = (mx > cx0 && m[i - 1] !== v) ||
+          (mx < cx1 - 1 && m[i + 1] !== v) ||
+          (my > cy0 && m[i - mw] !== v) ||
+          (my < cy1 - 1 && m[i + mw] !== v);
         if (!tepi) continue;
 
         /* garis putus-putus: 5 bagian terlihat, 3 bagian kosong */
         if (B_DASH && ((mx + my) % 8) >= 5) continue;
 
-        var px = (mx * sx) | 0, py = (my * sy) | 0;
+        var px = ((mx - cx0) * sx) | 0, py = ((my - cy0) * sy) | 0;
         for (var yy = py; yy < py + tebal && yy < h; yy++) {
           for (var xx = px; xx < px + tebal && xx < w; xx++) {
             var o = (yy * w + xx) << 2;
