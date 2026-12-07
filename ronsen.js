@@ -121,6 +121,9 @@
     if (!m) return;
     m.textContent = text || '';
     m.className = 'ron-msg' + (kind ? ' ' + kind : '');
+    /* tombol coba lagi hanya muncul saat ada masalah */
+    var retry = el('ronRetry');
+    if (retry) retry.hidden = kind !== 'warn';
   }
 
   /* pesan galat kamera: pakai penjelasan yang sama dengan tombol kamera utama */
@@ -165,6 +168,13 @@
     }
 
     stopCam();
+
+    /* kamera utama bisa sedang menyala di panel atas: lepaskan dulu,
+       supaya kamera tidak dilaporkan "sedang dipakai program lain" */
+    if (typeof window.closeCamera === 'function') {
+      try { window.closeCamera(); } catch (e) { /* abaikan */ }
+    }
+
     setMsg('Menyiapkan kamera…');
 
     /* buka kamera dengan cara yang sama seperti tombol kamera utama:
@@ -178,7 +188,9 @@
 
     open(facing).then(function (got) {
       if (!got || !got.stream) {
-        setMsg(camMessage(got && got.err, got && got.cams), 'warn');
+        var err = got && got.err;
+        var nm = (err && err.name) || '';
+        setMsg(camMessage(err, got && got.cams) + (nm ? ' (galat: ' + nm + ')' : ''), 'warn');
         return;
       }
 
@@ -280,6 +292,7 @@
       '<button id="ronSwitch" class="btn btn-sm btn-ghost" type="button">Ganti kamera</button>' +
       '</div>' +
       '<p id="ronMsg" class="ron-msg" aria-live="polite"></p>' +
+      '<p><button id="ronRetry" class="link-btn" type="button" hidden>Coba lagi</button></p>' +
       '<p class="ron-note">Gambar kamera tidak disimpan atau dikirim ke mana pun, kecuali Anda sendiri yang menyimpannya ke catatan kemajuan.</p>';
 
     var actions = document.querySelector('.actions');
@@ -300,6 +313,12 @@
 
     el('ronClose').addEventListener('click', hidePanel);
     el('ronShoot').addEventListener('click', capture);
+    if (el('ronRetry')) el('ronRetry').addEventListener('click', startCam);
+
+    /* kalau tombol kamera utama dipakai, lepaskan kamera ronsen lebih dulu
+       agar keduanya tidak berebut kamera yang sama */
+    var mainCam = el('openCam');
+    if (mainCam) mainCam.addEventListener('click', stopCam);
 
     el('ronSwitch').addEventListener('click', function () {
       facing = facing === 'environment' ? 'user' : 'environment';
