@@ -65,6 +65,7 @@
 .peta-svg .zone.level-aman { fill: #cdebd8; }
 .peta-svg .zone.level-perhatian { fill: #fbe4bb; }
 .peta-svg .zone.level-rujuk { fill: #f8d3d0; }
+.peta-svg .zone.level-mendesak { fill: #b8483f; stroke: #8c2a22; }
 .peta-svg .zone.sel { stroke: var(--teal); stroke-width: 2.5; }
 .peta-svg .zone.off { cursor: default; fill: #f2f6f8; stroke: #e3ebee; }
 
@@ -104,6 +105,7 @@
 .peta-dot.aman { background: #23945c; }
 .peta-dot.perhatian { background: #d18b12; }
 .peta-dot.rujuk { background: #c0362d; }
+.peta-dot.mendesak { background: #6f1b14; }
 
 .peta-sum {
   border-radius: 10px;
