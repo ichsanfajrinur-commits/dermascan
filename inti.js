@@ -307,7 +307,7 @@ function camErrorMessage(err, cams) {
   }
   if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
     return count > 0
-      ? 'Kamera terdeteksi (' + count + ' kamera) tetapi tidak bisa dibuka. Biasanya karena kamera dimatikan lewat tombol privasi/Fn di laptop, atau izinnya diblokir sistem (Windows: Privasi & keamanan → Kamera; macOS: Pengaturan Sistem → Privasi & Keamanan → Kamera). Setelah diizinkan, muat ulang halaman lalu coba lagi.'
+      ? 'Kamera terdeteksi tetapi tidak bisa dibuka. Coba tutup aplikasi lain yang sedang memakai kamera, lalu tekan "Nyalakan lagi". Kalau tetap gagal, pakai tombol "Kamera bawaan HP" atau unggah foto dari galeri.'
       : 'Perangkat ini tidak mendeteksi kamera. Sebagian laptop punya tombol penutup kamera; pastikan kamera menyala. Atau pakai tombol "Kamera bawaan HP" / unggah foto dari galeri.';
   }
   if (name === 'TypeError') {
@@ -362,17 +362,18 @@ function showCamError(msg, err) {
   if (retry) retry.addEventListener('click', () => safeOpenCamera());
 }
 
-/* ringkasan teknis singkat agar penyebab mudah dikenali */
+/* ringkasan teknis singkat agar penyebab mudah dikenali;
+   dilipat supaya tidak memenuhi layar HP */
 function techNote(err) {
   const ua = navigator.userAgent || '';
   const device = /iPhone|iPad|iPod/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : 'Desktop';
   const md = navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? 'ada' : 'tidak ada';
   const name = err && err.name ? err.name : '';
-  return '<span class="tech">Diagnosa: ' + device +
+  return '<details class="tech-wrap"><summary>Detail teknis</summary><span class="tech">' + device +
     ' · protokol ' + location.protocol.replace(':', '') +
     ' · aman=' + (window.isSecureContext ? 'ya' : 'tidak') +
     ' · akses kamera=' + md +
-    (name ? ' · galat=' + name : '') + '</span>';
+    (name ? ' · galat=' + name : '') + '</span></details>';
 }
 
 /* pembungkus: kesalahan apa pun tetap tampil sebagai pesan, bukan tombol diam */
