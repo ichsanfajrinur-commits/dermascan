@@ -5,7 +5,9 @@
 
    Kamera langsung dengan tampilan hitam-putih kontras tinggi
    seperti foto rontgen, supaya tekstur, bercak, dan tepi lesi
-   lebih mudah terlihat saat memotret.
+   lebih mudah terlihat saat memotret. Di atas tampilan itu
+   digambar garis batas kulit/tubuh terhadap latar, memakai
+   model AI yang berjalan di perangkat (tanpa server).
 
    Tampilan ronsen hanya efek gambar. Angka analisis tetap
    dihitung dari foto aslinya, sama seperti mode tampilan pada
@@ -21,6 +23,17 @@
   var mode = 'ronsen';
   var timer = null;
   var work = null, workCtx = null, live = null, liveCtx = null;
+
+  /* ---------- garis batas kulit / tubuh ---------- */
+
+  var BOUNDARY_ON = true;
+  var ai = null;
+  var aiState = 'idle';          /* idle | loading | ready | failed */
+  var aiStamp = 0;
+  var segBusy = false;
+  var mask = null, maskW = 0, maskH = 0;
+  var AI_CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+  var AI_MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
 
   function el(id) { return document.getElementById(id); }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -95,9 +108,147 @@
     try {
       workCtx.drawImage(v, 0, 0, w, h);
       var img = workCtx.getImageData(0, 0, w, h);
-      liveCtx.putImageData(new ImageData(renderFrame(img, mode), w, h), 0, 0);
+      var px = renderFrame(img, mode);
+
+      /* garis batas kulit/tubuh di atas tampilan */
+      if (BOUNDARY_ON) {
+        segment();
+        drawBoundary(px, w, h, personMask() || skinMask(img));
+      }
+
+      liveCtx.putImageData(new ImageData(px, w, h), 0, 0);
     } catch (err) {
       /* frame belum siap: lewati putaran ini */
+    }
+  }
+
+  /* ---------- deteksi batas: AI di perangkat, cadangan warna kulit ---------- */
+
+  function setAiNote(text) {
+    var s = el('ronAi');
+    if (s) s.textContent = text ? '· ' + text : '';
+  }
+
+  /* model pemisah orang/latar (MediaPipe selfie segmenter) dimuat sekali saja */
+  function initAI() {
+    if (aiState === 'loading' || aiState === 'ready') return;
+    if (ai) { aiState = 'ready'; setAiNote('AI aktif'); return; }
+
+    aiState = 'loading';
+    setAiNote('menyiapkan AI…');
+
+    import(AI_CDN + '/vision_bundle.mjs').then(function (mod) {
+      return mod.FilesetResolver.forVisionTasks(AI_CDN + '/wasm').then(function (fileset) {
+        var base = { modelAssetPath: AI_MODEL };
+        return mod.ImageSegmenter.createFromOptions(fileset, {
+          baseOptions: { modelAssetPath: AI_MODEL, delegate: 'GPU' },
+          runningMode: 'VIDEO',
+          outputConfidenceMasks: true
+        }).catch(function () {
+          /* sebagian perangkat menolak GPU: pakai CPU */
+          return mod.ImageSegmenter.createFromOptions(fileset, {
+            baseOptions: base,
+            runningMode: 'VIDEO',
+            outputConfidenceMasks: true
+          });
+        });
+      });
+    }).then(function (seg) {
+      ai = seg;
+      aiState = 'ready';
+      setAiNote('AI aktif');
+    }).catch(function () {
+      aiState = 'failed';
+      setAiNote(navigator.onLine === false
+        ? 'offline — memakai deteksi warna kulit'
+        : 'AI tidak bisa dimuat — memakai deteksi warna kulit');
+    });
+  }
+
+  /* jalankan AI pada frame kamera, hasilnya disimpan sebagai peta 0/1 */
+  function segment() {
+    if (!ai || aiState !== 'ready' || segBusy) return;
+    var v = el('ronVideo');
+    if (!v || !v.videoWidth) return;
+
+    var now = (window.performance && performance.now) ? performance.now() : Date.now();
+    if (now - aiStamp < 250) return;   /* ~4 kali per detik cukup untuk garis batas */
+    aiStamp = now;
+    segBusy = true;
+
+    try {
+      var res = ai.segmentForVideo(v, now);
+      var m = res && res.confidenceMasks && res.confidenceMasks[0];
+      if (m) {
+        var f = m.getAsFloat32Array();
+        var w = m.width, h = m.height, n = w * h;
+        var out = new Uint8Array(n);
+        for (var i = 0; i < n; i++) out[i] = f[i] > 0.5 ? 1 : 0;
+        mask = out;
+        maskW = w;
+        maskH = h;
+      }
+    } catch (err) {
+      /* frame belum siap: coba lagi di putaran berikutnya */
+    }
+
+    segBusy = false;
+  }
+
+  /* peta dari AI, hanya dipakai bila memang ada orang/tubuh di frame */
+  function personMask() {
+    if (!mask || !maskW || !maskH) return null;
+    var langkah = 37, isi = 0, n = 0;
+    for (var i = 0; i < mask.length; i += langkah) { n++; if (mask[i]) isi++; }
+    if (!n || isi / n < 0.02) return null;   /* tidak ada tubuh terdeteksi */
+    return { m: mask, w: maskW, h: maskH };
+  }
+
+  /* cadangan tanpa AI: kenali warna kulit (YCbCr) dari frame kamera */
+  function skinMask(img) {
+    var w = img.width, h = img.height, src = img.data, n = w * h;
+    var m = new Uint8Array(n);
+    for (var i = 0; i < n; i++) {
+      var o = i << 2, r = src[o], g = src[o + 1], b = src[o + 2];
+      var y = 0.299 * r + 0.587 * g + 0.114 * b;
+      var cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+      var cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+      var terang = Math.max(r, g, b) - Math.min(r, g, b);
+      m[i] = (y > 40 && r > 55 && r > b && g > 25 && terang > 8 &&
+        cb >= 77 && cb <= 137 && cr >= 133 && cr <= 180) ? 1 : 0;
+    }
+    return { m: m, w: w, h: h };
+  }
+
+  /* gambar garis batas antara kulit/tubuh dan latar */
+  function drawBoundary(out, w, h, src) {
+    var mw = src.w, mh = src.h, m = src.m;
+    if (!mw || !mh || !m) return;
+
+    var sx = w / mw, sy = h / mh;
+    var bw = Math.max(1, Math.round(sx));
+    var bh = Math.max(1, Math.round(sy));
+
+    for (var my = 0; my < mh; my++) {
+      for (var mx = 0; mx < mw; mx++) {
+        var i = my * mw + mx, v = m[i];
+        var tepi = (mx > 0 && m[i - 1] !== v) ||
+          (mx < mw - 1 && m[i + 1] !== v) ||
+          (my > 0 && m[i - mw] !== v) ||
+          (my < mh - 1 && m[i + mw] !== v);
+        if (!tepi) continue;
+
+        var px = (mx * sx) | 0, py = (my * sy) | 0;
+        for (var yy = py; yy < py + bh && yy < h; yy++) {
+          for (var xx = px; xx < px + bw && xx < w; xx++) {
+            var o = (yy * w + xx) << 2;
+            out[o] = 255;
+            out[o + 1] = 214;
+            out[o + 2] = 10;
+            out[o + 3] = 255;
+          }
+        }
+      }
     }
   }
 
@@ -224,6 +375,7 @@
 
       v.srcObject = stream;
       v.play().catch(function () { /* iOS kadang menunggu ketukan */ });
+      if (BOUNDARY_ON) initAI();
       var view = el('ronView');
       if (view) view.classList.toggle('mirror', facing === 'user');
       startLoop();
@@ -299,6 +451,7 @@
       '<button class="ron-tab" type="button" data-mode="kontras">Kontras</button>' +
       '<button class="ron-tab" type="button" data-mode="asli">Foto asli</button>' +
       '</div>' +
+      '<label class="toggle"><input type="checkbox" id="ronBoundary" checked /> Garis batas kulit &amp; latar <span id="ronAi" class="tiny"></span></label>' +
       '<div class="ron-view" id="ronView">' +
       '<video id="ronVideo" playsinline muted autoplay></video>' +
       '<canvas id="ronCanvas" width="320" height="240"></canvas>' +
@@ -310,7 +463,7 @@
       '</div>' +
       '<p id="ronMsg" class="ron-msg" aria-live="polite"></p>' +
       '<p><button id="ronRetry" class="link-btn" type="button" hidden>Coba lagi</button></p>' +
-      '<p class="ron-note">Gambar kamera tidak disimpan atau dikirim ke mana pun, kecuali Anda sendiri yang menyimpannya ke catatan kemajuan.</p>';
+      '<p class="ron-note">Gambar kamera tidak disimpan atau dikirim ke mana pun, kecuali Anda sendiri yang menyimpannya ke catatan kemajuan. Garis batas memakai model AI yang berjalan di perangkat; saat pertama dipakai, model diunduh sekali dari internet.</p>';
 
     var actions = document.querySelector('.actions');
     if (actions && actions.parentNode) actions.parentNode.insertBefore(panel, actions.nextSibling);
@@ -341,6 +494,16 @@
       facing = facing === 'environment' ? 'user' : 'environment';
       startCam();
     });
+
+    /* garis batas kulit/latar: bisa dimatikan, AI disiapkan saat panel dipakai */
+    var boundary = el('ronBoundary');
+    if (boundary) {
+      BOUNDARY_ON = boundary.checked !== false;
+      boundary.addEventListener('change', function () {
+        BOUNDARY_ON = !!boundary.checked;
+        if (BOUNDARY_ON) { initAI(); tick(); }
+      });
+    }
 
     Array.prototype.forEach.call(panel.querySelectorAll('.ron-tab'), function (b) {
       b.addEventListener('click', function () {
