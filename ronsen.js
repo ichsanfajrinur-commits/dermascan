@@ -35,6 +35,7 @@
   var B_THICK = 1;                 /* ketebalan garis, dalam piksel pratinjau */
   var B_DASH = false;              /* garis putus-putus */
   var B_RGB = [255, 214, 10];      /* warna garis */
+  var ZOOM = 1;                    /* pendekatan kamera (1x - 4x) */
   var AI_CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
   var AI_MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
 
@@ -109,7 +110,12 @@
     if (!workCtx) return;
 
     try {
-      workCtx.drawImage(v, 0, 0, w, h);
+      /* pendekatan: ambil bagian tengah frame sesuai zoom */
+      var vw = v.videoWidth, vh = v.videoHeight;
+      var zw = Math.max(16, Math.round(vw / ZOOM));
+      var zh = Math.max(12, Math.round(vh / ZOOM));
+      var zx = Math.round((vw - zw) / 2), zy = Math.round((vh - zh) / 2);
+      workCtx.drawImage(v, zx, zy, zw, zh, 0, 0, w, h);
       var img = workCtx.getImageData(0, 0, w, h);
       var px = renderFrame(img, mode);
 
@@ -408,13 +414,19 @@
       return;
     }
 
+    /* foto diambil dari bagian yang sedang diperdekatkan */
+    var vw = v.videoWidth, vh = v.videoHeight;
+    var zw = Math.max(16, Math.round(vw / ZOOM));
+    var zh = Math.max(12, Math.round(vh / ZOOM));
+    var zx = Math.round((vw - zw) / 2), zy = Math.round((vh - zh) / 2);
+
     var frame = document.createElement('canvas');
-    frame.width = v.videoWidth;
-    frame.height = v.videoHeight;
+    frame.width = zw;
+    frame.height = zh;
     var g = frame.getContext('2d');
     /* sama seperti pratinjau: kamera depan dibalik seperti cermin */
     if (facing === 'user') { g.translate(frame.width, 0); g.scale(-1, 1); }
-    g.drawImage(v, 0, 0, frame.width, frame.height);
+    g.drawImage(v, zx, zy, zw, zh, 0, 0, zw, zh);
 
     var d = new Date();
     var name = 'ronsen-' + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds()) + '.png';
@@ -470,6 +482,7 @@
       '<label>Gaya <select id="ronDash"><option value="penuh" selected>garis penuh</option><option value="putus">putus-putus</option></select></label>' +
       '<label>Tebal <select id="ronThick"><option value="1" selected>tipis</option><option value="2">sedang</option><option value="3">tebal</option><option value="4">sangat tebal</option></select></label>' +
       '<label>Warna <input type="color" id="ronColor" value="#ffd60a" /></label>' +
+      '<label>Dekat <select id="ronZoom"><option value="1" selected>1×</option><option value="1.5">1,5×</option><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option></select></label>' +
       '</div>' +
       '<div class="ron-view" id="ronView">' +
       '<video id="ronVideo" playsinline muted autoplay></video>' +
@@ -523,6 +536,14 @@
       B_THICK = parseInt(thick.value, 10) || 1;
       thick.addEventListener('change', function () {
         B_THICK = parseInt(thick.value, 10) || 1;
+        tick();
+      });
+    }
+
+    var zoomSel = el('ronZoom');
+    if (zoomSel) {
+      zoomSel.addEventListener('change', function () {
+        ZOOM = parseFloat(zoomSel.value) || 1;
         tick();
       });
     }
