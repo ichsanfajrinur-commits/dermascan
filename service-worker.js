@@ -12,13 +12,12 @@
    Naikkan angka CACHE bila daftar berkas di bawah berubah.
    ============================================================= */
 
-var CACHE = 'dermascan-v16';
+var CACHE = 'dermascan-v17';
 
 var ASSETS = [
   './',
   './index.html',
   './style.css?v=8',
-  './bagikan.css?v=1',
   './kamera.css?v=1',
   './laporan.css?v=1',
   './peta.css?v=2',

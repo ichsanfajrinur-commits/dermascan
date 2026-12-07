@@ -61,7 +61,6 @@
 <link rel="stylesheet" href="peta.css?v=2" />
 <link rel="stylesheet" href="kalibrasi.css?v=1" />
 <link rel="stylesheet" href="ronsen.css?v=2" />
-<link rel="stylesheet" href="bagikan.css?v=1" />
 </head>
 <body>
 
@@ -185,17 +184,6 @@
   </div>
 </div>
 
-<section id="bagikan" class="share" aria-labelledby="shareTitle">
-  <h2 id="shareTitle">Bagikan DermaScan</h2>
-  <p class="share-note">Tautan pendek yang mudah diingat. Salin lalu kirim ke teman, atau simpan di catatan Anda.</p>
-  <div class="share-row">
-    <input id="shareUrl" class="share-url" type="text" value="https://da.gd/dermascan" readonly aria-label="Tautan pendek DermaScan" />
-    <button id="shareCopy" class="btn btn-sm" type="button">Salin tautan</button>
-  </div>
-  <p id="shareStatus" class="share-status" role="status" aria-live="polite"></p>
-  <p class="share-full">Alamat lengkap situs: <a href="https://ichsanfajrinur-commits.github.io/dermascan/">https://ichsanfajrinur-commits.github.io/dermascan/</a></p>
-</section>
-
 <section id="privasi" class="privacy">
   <h2>Ringkasan privasi</h2>
   <ul>
@@ -235,35 +223,6 @@
       try { localStorage.setItem(KEY, new Date().toISOString()); } catch (e) {}
     });
   }
-})();
-</script>
-<script>
-/* bagikan: salin tautan pendek tanpa perlu menyeleksi teks */
-(function () {
-  var box = document.getElementById('shareUrl');
-  var btn = document.getElementById('shareCopy');
-  var status = document.getElementById('shareStatus');
-  if (!box || !btn) return;
-  var url = box.value;
-  function done(ok) {
-    if (status) status.textContent = ok ? 'Tautan tersalin. Tinggal tempel di pesan atau media sosial.' : 'Tidak bisa menyalin otomatis. Pilih teks di kotak lalu salin manual.';
-  }
-  function fallback() {
-    try {
-      box.focus();
-      box.select();
-      box.setSelectionRange(0, url.length);
-      var ok = document.execCommand && document.execCommand('copy');
-      done(!!ok);
-    } catch (e) { done(false); }
-  }
-  btn.addEventListener('click', function () {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url).then(function () { done(true); }, fallback);
-    } else {
-      fallback();
-    }
-  });
 })();
 </script>
 </body>
