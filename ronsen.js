@@ -395,7 +395,7 @@
       if (!got || !got.stream) {
         var err = got && got.err;
         var nm = (err && err.name) || '';
-        setMsg(camMessage(err, got && got.cams) + (nm ? ' (galat: ' + nm + ')' : ''), 'warn');
+        setMsg(camMessage(err, got && got.cams), 'warn');
         if (nm === 'NotAllowedError' || nm === 'SecurityError') notePermission();
         return;
       }
