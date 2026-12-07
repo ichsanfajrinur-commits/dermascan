@@ -31,7 +31,13 @@
   var LABEL = {};
   AREAS.forEach(function (a) { LABEL[a.id] = a.label; });
 
-  var LEVEL_TEXT = { aman: 'aman', perhatian: 'perlu perhatian', rujuk: 'perlu rujukan' };
+  /* empat tingkat indikasi: hijau, kuning, merah, merah tua */
+  var LEVEL_TEXT = {
+    aman: 'aman',
+    perhatian: 'perlu perhatian',
+    rujuk: 'perlu diperiksa dokter',
+    mendesak: 'perlu segera diperiksa',
+  };
 
   var selected = 'semua';
   var saveArea = 'wajah';
@@ -92,7 +98,14 @@
   }
 
   function levelOf(e) {
-    return e && (e.level === 'aman' || e.level === 'perhatian' || e.level === 'rujuk') ? e.level : 'perhatian';
+    var lv = e && e.level;
+    if (lv === 'mendesak') return 'mendesak';
+    if (lv === 'rujuk') {
+      /* catatan lama: suspek melanoma dulu tercatat "perlu rujukan" */
+      return /melanoma|nevus/i.test(String((e && e.cond) || '')) ? 'mendesak' : 'rujuk';
+    }
+    if (lv === 'perhatian' || lv === 'aman') return lv;
+    return 'perhatian';
   }
 
   function areaOf(e) {
@@ -261,7 +274,8 @@
       return '<li>' +
         '<img src="' + e.thumb + '" alt="Foto ' + fmtDate(e.ts) + '" loading="lazy" />' +
         '<div>' +
-        '<div class="c">' + esc(e.cond) + '<span class="tag">' + esc(LABEL[areaOf(e)]) + '</span></div>' +
+        '<div class="c">' + esc(e.cond) + '<span class="tag">' + esc(LABEL[areaOf(e)]) + '</span>' +
+        (/^ronsen-/i.test(String(e.name || '')) ? '<span class="tag">kamera ronsen</span>' : '') + '</div>' +
         '<div class="d">' + fmtDate(e.ts) + ' · ' + esc(e.name || 'foto') + '</div>' +
         '<div class="v">luas ' + fmtNum(e.m.area * 100, 1) + '% · kemerahan ' + fmtNum(e.m.redness, 1) +
         ' · <span class="peta-dot ' + levelOf(e) + '"></span>' + LEVEL_TEXT[levelOf(e)] + '</div>' +
@@ -312,9 +326,11 @@
 
     card.innerHTML =
       '<h3>Peta tubuh &amp; riwayat per area</h3>' +
-      '<p class="tiny">Ketuk bagian tubuh atau nama area untuk melihat riwayatnya. Warna area menunjukkan hasil terakhir: ' +
-      '<span class="peta-dot aman"></span>aman, <span class="peta-dot perhatian"></span>perlu perhatian, ' +
-      '<span class="peta-dot rujuk"></span>perlu rujukan.</p>' +
+      '<p class="tiny">Ketuk bagian tubuh atau nama area untuk melihat riwayatnya. Warna area dan titiknya menunjukkan indikasi hasil terakhir — termasuk foto dari kamera ronsen: ' +
+      '<span class="peta-dot aman"></span>hijau = aman, ' +
+      '<span class="peta-dot perhatian"></span>kuning = perlu perhatian, ' +
+      '<span class="peta-dot rujuk"></span>merah = perlu diperiksa dokter, ' +
+      '<span class="peta-dot mendesak"></span>merah tua = perlu segera diperiksa.</p>' +
       '<div class="peta-body">' +
       '<figure class="peta-fig">' + SVG_FRONT + '<figcaption>Tampak depan</figcaption></figure>' +
       '<figure class="peta-fig">' + SVG_BACK + '<figcaption>Tampak belakang</figcaption></figure>' +
@@ -327,7 +343,7 @@
     var zones = card.querySelectorAll('.zone[data-area]');
     for (var i = 0; i < zones.length; i++) {
       var area = zones[i].getAttribute('data-area');
-      zones[i].classList.remove('has', 'level-aman', 'level-perhatian', 'level-rujuk');
+      zones[i].classList.remove('has', 'level-aman', 'level-perhatian', 'level-rujuk', 'level-mendesak');
       if (counts[area]) {
         zones[i].classList.add('has', 'level-' + levels[area]);
       }
