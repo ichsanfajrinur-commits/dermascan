@@ -369,6 +369,44 @@ function analyze(img) {
     C.push({ id: 'pigment', name: 'Pigmentasi / bekas luka', max: 6, score: Math.min(sc, 6), why });
   }
 
+  /* 2.7 bisul / furunkel (abses) — benjolan merah terpusat, menonjol */
+  {
+    let sc = 0; const why = [];
+    if (F.blobCount <= 3 && F.areaFrac > 0.008) { sc += 1; why.push('bercak terpusat dengan jumlah sedikit'); }
+    if (F.redness > 14) { sc += 2.5; why.push('kemerahan kuat pada area lesi'); }
+    else if (F.redness > 9) { sc += 1.5; why.push('kemerahan nyata pada area lesi'); }
+    if (F.hf > 28) { sc += 1.5; why.push('permukaan tampak menonjol / tidak rata'); }
+    else if (F.hf > 18) { sc += 1; why.push('permukaan agak tidak rata'); }
+    if (F.blobCirc > 0.45) { sc += 1; why.push('bentuk bintil membulat'); }
+    if (F.darkness > 8) { sc += 1; why.push('bagian tengah area lebih pekat'); }
+    if (F.areaFrac > 0.18) { sc -= 1.5; why.push('area menyebar luas, kurang khas bisul tunggal'); }
+    C.push({ id: 'bisul', name: 'Bisul / furunkel (abses)', max: 8, score: Math.min(Math.max(0, sc), 8) * g, why });
+  }
+
+  /* 2.8 kudis / skabies — banyak titik kecil tersebar, tepi tidak rata */
+  {
+    let sc = 0; const why = [];
+    if (F.blobCount >= 5) { sc += 2.5; why.push(F.blobCount + ' titik/garis kecil tersebar'); }
+    else if (F.blobCount >= 3) { sc += 1.5; why.push(F.blobCount + ' titik kecil tersebar'); }
+    if (F.redness > 6) { sc += 1.5; why.push('titik-titik kemerahan'); }
+    if (F.irr > 0.45) { sc += 1.5; why.push('tepi area tidak rata (mirip terowongan/garukan)'); }
+    if (F.blobCirc > 0 && F.blobCirc < 0.45) { sc += 1; why.push('bentuk bintil tidak membulat'); }
+    if (F.edgeDensity > 0.12) { sc += 1; why.push('permukaan tampak kasar'); }
+    C.push({ id: 'kudis', name: 'Kudis / skabies', max: 7.5, score: Math.min(sc, 7.5) * g, why });
+  }
+
+  /* 2.9 ruam gatal / biduran — area luas, bentol berbatas relatif halus */
+  {
+    let sc = 0; const why = [];
+    if (F.areaFrac > 0.10) { sc += 2; why.push('ruam menutupi area cukup luas'); }
+    else if (F.areaFrac > 0.05) { sc += 1; why.push('ruam menyebar di beberapa area'); }
+    if (F.redness > 7 && F.redness < 20) { sc += 1.5; why.push('kemerahan sedang, bukan titik pekat'); }
+    if (F.irr < 0.45) { sc += 1.5; why.push('batas bentol relatif halus'); }
+    if (F.edgeDensity < 0.10 && F.hf < 22) { sc += 1; why.push('permukaan relatif rata (bukan bersisik)'); }
+    if (F.blobCount >= 3) { sc += 1; why.push('beberapa bentol terpisah'); }
+    C.push({ id: 'gatal', name: 'Ruam gatal / biduran (urtikaria)', max: 7, score: Math.min(sc, 7) * g, why });
+  }
+
   C.forEach((c) => { c.ratio = c.score / c.max; });
   const sorted = C.slice().sort((a, b) => b.ratio - a.ratio);
   const melanoma = C.find((c) => c.id === 'melanoma');
@@ -428,6 +466,21 @@ function analyze(img) {
       'Bekas luka/pigmentasi umumnya memudar sendiri dalam beberapa bulan.',
       'Lindungi dari sinar matahari agar tidak makin gelap.',
       'Jika bercak makin lebar atau berubah warna, periksakan ke dokter.',
+    ],
+    bisul: [
+      'Kompres hangat 10–15 menit beberapa kali sehari; jangan dipencet atau ditusuk sendiri.',
+      'Jaga area tetap bersih dan kering, tutup dengan kasa bersih bila berair.',
+      'Jika terasa sangat nyeri, makin membesar, disertai demam, atau muncul garis merah menjalar, segera ke dokter.',
+    ],
+    kudis: [
+      'Gatal hebat yang memburuk malam hari disertai bintil kecil di sela jari, pergelangan, atau lipatan kulit perlu diperiksa dokter.',
+      'Cuci pakaian, seprai, dan handuk dengan air panas; anggota keluarga serumah biasanya perlu diobati bersamaan.',
+      'Jangan berbagi handuk atau pakaian, dan hindari menggaruk agar tidak infeksi.',
+    ],
+    gatal: [
+      'Hindari pemicunya (debu, bulu, makanan tertentu, deterjen) dan jangan menggaruk.',
+      'Kompres dingin dan pelembap tanpa pewangi bisa meredakan gatal.',
+      'Jika bentol menetap lebih dari beberapa hari, disertai sesak napas atau bengkak wajah/bibir, segera ke dokter.',
     ],
   };
 
