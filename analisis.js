@@ -280,35 +280,29 @@ function analyze(img) {
       : 0,
   };
 
-  /* ---- kualitas foto ---- */
+  /* ---- kualitas foto ----
+     ambang dibuat longgar: foto HP yang wajar (agak lembek, ruangan agak
+     redup, lampu kamar, atau sedikit over) tidak perlu diberi peringatan.
+     Peringatan hanya untuk foto yang memang sulit dinilai. */
   const issues = [];
-  if (lapVar < 28) issues.push('Foto tampak kurang tajam / sedikit blur. Tahan kamera lebih stabil, lalu ketuk layar untuk memfokuskan.');
-  if (brightness < 60) issues.push('Foto terlalu gelap. Ambil di tempat yang lebih terang atau dekatkan ke jendela.');
-  if (brightness > 215) issues.push('Foto terlalu terang. Hindari lampu langsung atau kilat, lalu ambil ulang.');
+  if (lapVar < 15) issues.push('Foto tampak kurang tajam. Tahan kamera lebih stabil, lalu ketuk layar untuk memfokuskan.');
+  if (brightness < 45) issues.push('Foto terlalu gelap. Ambil di tempat yang lebih terang atau dekatkan ke jendela.');
+  if (brightness > 240) issues.push('Foto terlalu terang. Hindari lampu langsung atau kilat, lalu ambil ulang.');
 
   /* warna cahaya: kulit normalnya hangat (merah lebih tinggi dari biru).
      Selisih ekstrem menandakan lampu kuning atau cahaya kebiruan yang
      menggeser warna lesi, sehingga angka kemerahan ikut meleset. */
   const warm = ref.r - ref.b;
-  if (warm > 125) issues.push('Cahaya tampak kekuningan. Pakai tombol "Kalibrasi cahaya" dengan kertas putih, atau memotret dekat jendela.');
-  else if (warm < 5) issues.push('Cahaya tampak kebiruan / terlalu dingin. Pakai tombol "Kalibrasi cahaya" dengan kertas putih agar warna lesi tidak bergeser.');
+  if (warm > 145) issues.push('Cahaya tampak kekuningan. Pakai tombol "Kalibrasi cahaya" dengan kertas putih, atau memotret dekat jendela.');
+  else if (warm < 0) issues.push('Cahaya tampak kebiruan / terlalu dingin. Pakai tombol "Kalibrasi cahaya" dengan kertas putih agar warna lesi tidak bergeser.');
 
-  /* jarak kamera: area yang diperiksa terlalu kecil atau memenuhi seluruh foto */
+  /* Jarak kamera: hanya diperingatkan bila sangat jelas terlalu dekat.
+     Foto dengan lesi kecil atau tanpa lesi menonjol tidak diberi peringatan,
+     karena hasilnya mudah keliru dan membuat pengguna bingung. */
   if (!fallbackCenter && areaFrac > 0.55) {
     issues.push('Area yang diperiksa hampir memenuhi seluruh foto. Mundurkan sedikit agar tepi lesi dan kulit sekitarnya ikut terlihat.');
-  } else if (!fallbackCenter && areaFrac < 0.01) {
-    issues.push('Lesi tampak kecil di dalam foto. Dekatkan kamera sampai area yang diperiksa mengisi sekitar sepertiga layar.');
-  }
-
-  /* saat kontras sangat rendah, citra tidak memberi batas lesi yang jelas.
-     Bedakan dua kemungkinan: lesi memenuhi hampir seluruh foto (kontras tengah
-     vs pinggir tinggi) atau lesi tidak menonjol / terlalu jauh (kontras rendah). */
-  if (fallbackCenter) {
-    if (fallbackContrast > 22) {
-      issues.push('Lesi tampak memenuhi sebagian besar foto. Mundurkan sedikit (sekitar 15–20 cm) agar tepi lesi dan kulit di sekitarnya ikut terlihat.');
-    } else {
-      issues.push('Tidak ada area lesi yang menonjol di foto ini. Dekatkan kamera sampai lesi mengisi sekitar sepertiga layar dan berada di tengah foto.');
-    }
+  } else if (fallbackCenter && fallbackContrast > 45) {
+    issues.push('Lesi tampak memenuhi sebagian besar foto. Mundurkan sedikit (sekitar 15–20 cm) agar tepi lesi dan kulit di sekitarnya ikut terlihat.');
   }
 
   /* =============================================================
